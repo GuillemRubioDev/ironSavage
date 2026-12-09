@@ -53,7 +53,8 @@ test('confirmación: bloque oscuro, confeti solo con el pago confirmado, puntos 
     assert.match(page, /const celebrate = !paymentPending && order\.state !== 'Cancelled'/);
     assert.match(page, /\{celebrate && <Confetti \/>\}/);
     assert.match(page, /getLoyaltyProgramConfig\(\)\.catch\(\(\) => null\)/);
-    assert.match(page, /Math\.floor\(\(order\.totalWithTax \/ 100\) \* loyalty\.pointsPerEuro\)/);
+    // Misma regla que el servidor: el envío no genera puntos.
+    assert.match(page, /Math\.floor\(\(Math\.max\(0, order\.totalWithTax - order\.shippingWithTax\) \/ 100\) \* loyalty\.pointsPerEuro\)/);
     for (const k of ['nextTitle', 'invoiceTitle', 'accountTitle']) assert.match(page, new RegExp(`t\\('${k}'\\)`));
     // Se conserva la confirmación de Redsys y el refresco mientras el pago está pendiente.
     assert.match(page, /ConfirmRedsysPaymentMutation/);

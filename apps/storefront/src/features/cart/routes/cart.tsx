@@ -7,7 +7,7 @@ import {cacheLife, cacheTag} from "next/cache";
 import {query} from "@/platform/vendure/api";
 import {GetActiveOrderQuery} from '@/features/cart/graphql';
 import {getAuthToken} from '@/platform/vendure/auth-token';
-import {GetMyLoyaltyQuery} from '@/features/loyalty/graphql';
+import {GetLoyaltyRedeemLimitQuery, GetMyLoyaltyQuery} from '@/features/loyalty/graphql';
 import {getLoyaltyProgramConfig} from '@/features/loyalty/program-config';
 import {maxRedeemablePoints} from '@/features/loyalty/redemption';
 import {PointsRedemption} from '@/features/loyalty/points-redemption';
@@ -24,7 +24,7 @@ export async function Cart() {
     // El saldo de puntos (null para invitados) y la configuración del programa se leen a
     // la vez que el pedido; si fallan, el carrito se pinta igual, sin el canje.
     const token = await getAuthToken();
-    const [{data}, loyalty, config, freeShippingThreshold] = await Promise.all([
+    const [{data}, loyalty, redeemLimit, config, freeShippingThreshold] = await Promise.all([
         query(GetActiveOrderQuery, {}, {
             useAuthToken: true,
             languageCode: locale,
@@ -33,10 +33,13 @@ export async function Cart() {
         // Sin token no hay sesión ni puntos: no se pregunta a Vendure (con token de
         // invitado la consulta devuelve null sin coste visible).
         token ? query(GetMyLoyaltyQuery, {options: {skip: 0, take: 0}}, {useAuthToken: true}).catch(() => null) : null,
+        // Límite propio del cliente (los atletas no tienen tope fijo); si falla se usa el general.
+        token ? query(GetLoyaltyRedeemLimitQuery, undefined, {useAuthToken: true}).catch(() => null) : null,
         getLoyaltyProgramConfig().catch(() => null),
         getFreeShippingThreshold(),
     ]);
     const loyaltyAccount = loyalty?.data.loyaltyAccount ?? null;
+    const limit = redeemLimit?.data.loyaltyRedeemLimit ?? null;
 
     const activeOrder = data.activeOrder;
 
@@ -52,8 +55,10 @@ export async function Cart() {
     const maxPoints = loyaltyAccount && config ? maxRedeemablePoints({
         balance: loyaltyAccount.balance,
         pointValueInCents: config.pointValueInCents,
-        maxDiscountPerOrderCents: config.maxDiscountPerOrderCents,
+        maxDiscountPerOrderCents: limit ? limit.maxDiscountPerOrderCents : config.maxDiscountPerOrderCents,
         orderTotalWithTax: activeOrder.totalWithTax,
+        productsOnly: limit?.productsOnly ?? false,
+        orderSubTotalWithTax: activeOrder.subTotalWithTax,
     }) : 0;
     const redemption = loyaltyAccount && config ? (
         <PointsRedemption

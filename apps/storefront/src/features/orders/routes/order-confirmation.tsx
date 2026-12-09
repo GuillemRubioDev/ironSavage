@@ -163,13 +163,14 @@ export async function OrderConfirmation({paramsPromise, searchParamsPromise}: Or
     const paymentPending = order.state === 'ArrangingPayment';
     // Solo se celebra (confeti, puntos, tarjetas) con el pago confirmado y el pedido vivo.
     const celebrate = !paymentPending && order.state !== 'Cancelled';
-    // Estimación con la fórmula del servidor (floor(total en euros × puntos por euro)).
+    // Estimación con la fórmula del servidor: floor(euros pagados en productos × puntos
+    // por euro); el envío no genera puntos.
     // Los atletas activos no suman puntos con sus compras (política del servidor,
     // athlete.service canEarnForOrder): a ellos no se les promete ninguno.
     const [loyalty, athlete] = celebrate
         ? await Promise.all([getLoyaltyProgramConfig().catch(() => null), getMyAthleteProfile().catch(() => null)])
         : [null, null];
-    const points = loyalty && !athlete?.enabled ? Math.floor((order.totalWithTax / 100) * loyalty.pointsPerEuro) : 0;
+    const points = loyalty && !athlete?.enabled ? Math.floor((Math.max(0, order.totalWithTax - order.shippingWithTax) / 100) * loyalty.pointsPerEuro) : 0;
 
     return (
         <div className="container mx-auto px-4 py-16">

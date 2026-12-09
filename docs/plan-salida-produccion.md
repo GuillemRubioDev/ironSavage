@@ -1,6 +1,6 @@
 # Plan de salida a producción — Iron Savage
 
-Revisión del 01/12/2026. Recoge qué está hecho, qué falla o falta, qué hay que contratar, cómo se traspasa todo a la
+Revisión del 01/12/2026, actualizada el 09/12/2026 (atletas y puntos, Veri\*Factu aplazado). Recoge qué está hecho, qué falla o falta, qué hay que contratar, cómo se traspasa todo a la
 empresa y el calendario para abrir la tienda al público.
 
 **Archivos de trabajo** (carpeta [`docs/produccion/`](produccion/)):
@@ -10,7 +10,7 @@ empresa y el calendario para abrir la tienda al público.
 | `IronSavage-1-Para-rellenar-el-dueno.xlsx` | **El dueño, solo** | Sin tecnicismos. Datos legales (cada uno con el marcador que sale hoy en la web, p. ej. `[DOMICILIO SOCIAL COMPLETO]`, y la celda donde escribe lo que debe aparecer), decisiones del negocio, preguntas para el banco, la gestoría y el abogado, y textos de la tienda y de los emails. Lo rellena y lo devuelve. |
 | `IronSavage-2-Lo-hacemos-juntos.xlsx` | **El dueño y el desarrollador** | Las cuentas a nombre de la empresa (OVH, dominio, Workspace, Bitwarden, GitHub, servidores, Redsys…) repartidas en 9 sesiones cortas, con qué traer a cada una, los ajustes técnicos propuestos y un glosario. |
 | `IronSavage-3-Plantilla-de-catalogo.xlsx` | **El dueño** | Categorías, productos y variantes. Ejemplos completos (ISO SAVAGE y un accesorio) y una columna que dice qué le falta a cada producto. Es el formato que leerá el importador de catálogo. |
-| `IronSavage-Plan-de-salida.xlsx` | El desarrollador | Las 48 tareas día a día, con su responsable, para ir marcando. Las atrasadas salen en rojo. |
+| `IronSavage-Plan-de-salida.xlsx` | El desarrollador | Las 55 tareas día a día, con su responsable, para ir marcando. Las atrasadas salen en rojo. |
 
 Los Excel rellenados **no se suben al repositorio**: se guarda en el Drive de la empresa. Contraseñas y claves,
 siempre en el gestor de contraseñas (Bitwarden), nunca en el Excel.
@@ -38,7 +38,12 @@ Documentos relacionados: [despliegue.md](despliegue.md), [legal.md](legal.md),
 6. **Salida a producción, pagos reales, apertura suave y, después, apertura al público.**
 
 Fechas: apertura suave el **13/01/2027** y apertura al público el **18/01/2027** (ver el plan). Lo que puede retrasarlo:
-el banco, el abogado y Veri\*Factu.
+el banco, el abogado y el registro sanitario.
+
+**Veri\*Factu queda fuera de esta salida.** Hacienda anunció en octubre de 2026 el aplazamiento a octubre de 2028 para
+todos. La tienda lo deja preparado (el enganche está en el plugin de facturas), pero no se activa ni se prueba en la
+primera salida; se conecta después de la apertura. La gestoría debe confirmar que el aplazamiento ya está en el BOE:
+si no lo estuviera, las sociedades estarían obligadas desde el 1/1/2027 y habría que replanificar.
 
 ## 2. Qué está hecho
 
@@ -48,7 +53,8 @@ el banco, el abogado y Veri\*Factu.
 | Backend | Redsys (firma verificada y comprobación del importe), facturas y rectificativas en PDF, 9 emails automáticos, Canarias/Ceuta/Melilla sin IVA, aceptación de las condiciones guardada en cada pedido, compra solo con cuenta. |
 | Seguridad | CORS cerrado, cookie Secure, límites de peticiones, herramientas de depuración solo en local, cabeceras de seguridad y tokens fuera de los logs. |
 | Despliegue | Develop se despliega solo tras pasar el CI, con limpieza de Docker y copia antes de desplegar en producción. |
-| Calidad (01/12/2026) | Typecheck del servidor sin errores. Tests del servidor 169/169 y de la tienda 155/158: los 3 que fallan son de la herramienta de actualización del storefront y fallan solo en Windows (symlinks). El CI de Linux pasa. |
+| Atletas y puntos (09/12/2026, sin commit) | El atleta cobra **solo en puntos** para comprar en la tienda, nunca en dinero. Paga con puntos sin el tope de 20 € de los clientes (tope opcional por atleta en el panel), pero nunca el envío. El envío no genera puntos a nadie. Los códigos nuevos salen con 10 % de descuento y 10 % de recompensa, editables por código y por atleta. Los puntos no caducan. Página «Mi cuenta > Atleta» con cómo funciona, de dónde sale cada punto, cómo gastarlos y preguntas frecuentes; condiciones en los términos (apartados 11 y 12). |
+| Calidad (09/12/2026) | Typecheck y build del servidor sin errores. Tests del servidor 172/172 y de la tienda 156/159: los 3 que fallan son de la herramienta de actualización del storefront y fallan solo en Windows (symlinks). El CI de Linux pasa. |
 
 ## 3. Errores y riesgos encontrados
 
@@ -56,7 +62,7 @@ el banco, el abogado y Veri\*Factu.
 
 | # | Qué | Gravedad | Qué hacer |
 |---|---|---|---|
-| 1 | **Veri\*Factu.** La tienda emite facturas, y según el RDL 15/2025 deben enviarse a Hacienda con un sistema verificable desde el **1/1/2027 (sociedades)** o el 1/7/2027 (autónomos). Hay noticias de otro aplazamiento, sin confirmar en el BOE. Hoy no se envía nada. | Bloquea (si es S.L.) | Gestoría. Opción A: conectar la tienda a un proveedor con API (el enganche ya está en el plugin de facturas). Opción B: que las facturas las haga la gestoría. |
+| 1 | **Veri\*Factu.** La tienda emite facturas y deberán enviarse a Hacienda con un sistema verificable. El RDL 15/2025 fijaba el 1/1/2027 para sociedades; Hacienda anunció en octubre de 2026 el aplazamiento a octubre de 2028. **Aplazado: no entra en esta salida.** | Baja (si el BOE lo confirma) | Gestoría: confirmar el BOE (plan, 16/12). Después de la apertura: opción A (proveedor con API; el enganche ya está en el plugin de facturas) u opción B (facturas fuera de la tienda). |
 | 2 | **Datos legales vacíos** (16 campos en `company.ts`) y el aviso «Borrador». | Bloquea | Excel → abogado. |
 | 3 | Sin las variables `INVOICE_STORE_*`, las facturas salen con «NIF/CIF PENDIENTE» **sin error**. | Bloquea | Que producción no arranque sin ellas (plan, 3/12). |
 | 4 | **Venta de complementos alimenticios**: registro sanitario, notificación de cada producto a la AESAN y frases de salud autorizadas. | Bloquea | Abogado (Excel, «Legal»). |
@@ -70,6 +76,7 @@ el banco, el abogado y Veri\*Factu.
 | 12 | El arreglo de Redsys para iPhone/Safari no se ha probado. | Media | Plan, 21/12 y 11/01. |
 | 13 | Faltan la revisión de seguridad final y la prueba de carga. | Media | Plan, 04/01 y 08/01. |
 | 14 | Develop tiene pendiente un reinicio (kernel). | Baja | Plan, 14/12. |
+| 15 | **Puntos de los atletas**: pagarles con producto puede ser una retribución en especie. | Media | Gestoría (Excel 1, hoja 3, pregunta 15). |
 
 ## 4. Correo
 
@@ -185,7 +192,7 @@ Cómo se pasa a real:
 - [ ] La tienda carga con candado y sin contraseña; `www` y `.es` redirigen.
 - [ ] Ninguna página legal tiene `[CORCHETES]` ni el aviso de borrador.
 - [ ] Registro → email de verificación en Gmail y Outlook (no en spam) → inicio de sesión → recuperar contraseña.
-- [ ] Compra real: pago confirmado, factura con los datos fiscales correctos (y Veri\*Factu, si aplica).
+- [ ] Compra real: pago confirmado y factura con los datos fiscales correctos.
 - [ ] Devolución desde Redsys y rectificativa.
 - [ ] Prueba de los avisos: parar un contenedor en un momento tranquilo y comprobar que llega el email.
 - [ ] `docker compose ps` todo `healthy`, disco < 50 % y la copia de anoche en Object Storage.

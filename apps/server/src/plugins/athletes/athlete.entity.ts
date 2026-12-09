@@ -37,6 +37,14 @@ export class Athlete extends VendureEntity {
     notes: string | null;
 
     /**
+     * Descuento máximo (en céntimos) que el atleta puede pagar con puntos en un
+     * pedido. `null` = sin tope fijo: puede pagar con puntos hasta el total de los
+     * productos (el envío siempre lo paga). Se ajusta por atleta desde el panel.
+     */
+    @Column({ type: 'integer', nullable: true })
+    maxRedeemPerOrder: number | null;
+
+    /**
      * Un atleta no puede existir sin su cliente. Vendure borra los clientes de forma
      * lógica (así que la cascada de la clave foránea nunca salta), por eso el rol
      * también se borra de forma lógica: cuando se borra el cliente o cuando un

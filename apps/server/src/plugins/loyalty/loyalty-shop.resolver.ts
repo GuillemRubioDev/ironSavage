@@ -62,6 +62,16 @@ export class LoyaltyShopResolver {
         return getLoyaltyConfig();
     }
 
+    @Query()
+    @Allow(Permission.Owner)
+    async loyaltyRedeemLimit(@Ctx() ctx: RequestContext) {
+        const customer = await this.getActiveCustomer(ctx);
+        if (!customer) {
+            return null;
+        }
+        return this.loyaltyService.getRedeemLimit(ctx, customer.id);
+    }
+
     @Mutation()
     @Allow(Permission.Owner)
     async redeemLoyaltyPoints(@Ctx() ctx: RequestContext, @Args('points') points: number) {

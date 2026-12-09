@@ -3,17 +3,24 @@
  * Refleja las comprobaciones del servidor (LoyaltyService.redeemPoints) para no ofrecer
  * un canje que se va a rechazar; quien decide sigue siendo el servidor.
  */
-export function maxRedeemablePoints({balance, pointValueInCents, maxDiscountPerOrderCents, orderTotalWithTax}: {
+export function maxRedeemablePoints({balance, pointValueInCents, maxDiscountPerOrderCents, orderTotalWithTax, productsOnly = false, orderSubTotalWithTax}: {
     balance: number;
     pointValueInCents: number;
-    maxDiscountPerOrderCents: number;
+    /** null = sin tope fijo (p. ej. atletas). */
+    maxDiscountPerOrderCents: number | null;
     orderTotalWithTax: number;
+    /** Si es true, los puntos solo pagan productos, nunca el envío. */
+    productsOnly?: boolean;
+    orderSubTotalWithTax?: number;
 }): number {
     if (balance <= 0 || pointValueInCents <= 0) return 0;
-    const byCap = Math.floor(maxDiscountPerOrderCents / pointValueInCents);
+    const byCap = maxDiscountPerOrderCents === null ? Infinity : Math.floor(maxDiscountPerOrderCents / pointValueInCents);
     // El descuento tiene que quedar por debajo del total (el servidor rechaza >=).
     const byTotal = Math.floor((orderTotalWithTax - 1) / pointValueInCents);
-    return Math.max(0, Math.min(balance, byCap, byTotal));
+    const byProducts = productsOnly && orderSubTotalWithTax !== undefined
+        ? Math.floor(orderSubTotalWithTax / pointValueInCents)
+        : Infinity;
+    return Math.max(0, Math.min(balance, byCap, byTotal, byProducts));
 }
 
 /**

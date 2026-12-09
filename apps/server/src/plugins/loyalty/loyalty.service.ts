@@ -5,7 +5,7 @@ import { loggerCtx, LoyaltyTransactionType } from './constants';
 import { getLoyaltyConfig } from './loyalty-config';
 import { LoyaltyAccount } from './loyalty-account.entity';
 import { LoyaltyTransaction } from './loyalty-transaction.entity';
-import type { LoyaltyEarnPolicy } from './types';
+import type { LoyaltyEarnPolicy, LoyaltyRedeemLimit, LoyaltyRedeemPolicy } from './types';
 
 /** Sku que marca el recargo (Surcharge) de un canje de puntos activo, para encontrarlo después y anularlo o quitarlo. */
 export const LOYALTY_SURCHARGE_SKU = 'LOYALTY_POINTS_DISCOUNT';
@@ -21,6 +21,7 @@ export type RedeemPointsResult =
 @Injectable()
 export class LoyaltyService {
     private earnPolicies: LoyaltyEarnPolicy[] = [];
+    private redeemPolicies: LoyaltyRedeemPolicy[] = [];
 
     constructor(
         private connection: TransactionalConnection,
@@ -30,6 +31,25 @@ export class LoyaltyService {
     /** Ver LoyaltyEarnPolicy. Lo llaman otros plugins al arrancar. */
     registerEarnPolicy(policy: LoyaltyEarnPolicy): void {
         this.earnPolicies.push(policy);
+    }
+
+    /** Ver LoyaltyRedeemPolicy. Lo llaman otros plugins al arrancar. */
+    registerRedeemPolicy(policy: LoyaltyRedeemPolicy): void {
+        this.redeemPolicies.push(policy);
+    }
+
+    /**
+     * Límite de canje que se aplica a un cliente: el de la primera política que le dé
+     * uno propio (p. ej. los atletas) o, si no, el general del programa.
+     */
+    async getRedeemLimit(ctx: RequestContext, customerId: ID): Promise<LoyaltyRedeemLimit> {
+        for (const policy of this.redeemPolicies) {
+            const limit = await policy.getRedeemLimit(ctx, customerId);
+            if (limit) {
+                return limit;
+            }
+        }
+        return { maxDiscountPerOrderCents: getLoyaltyConfig().maxDiscountPerOrderCents, productsOnly: false };
     }
 
     async getAccountForCustomer(ctx: RequestContext, customerId: ID): Promise<LoyaltyAccount | null> {
@@ -135,10 +155,13 @@ export class LoyaltyService {
         }
 
         const discountCents = points * config.pointValueInCents;
-        if (discountCents > config.maxDiscountPerOrderCents) {
+        const limit = await this.getRedeemLimit(ctx, customerId);
+        if (limit.maxDiscountPerOrderCents !== null && discountCents > limit.maxDiscountPerOrderCents) {
             return { success: false, reason: 'EXCEEDS_MAX_DISCOUNT' };
         }
-        if (discountCents >= order.totalWithTax) {
+        // Siempre queda algo por pagar (el TPV no cobra pedidos de 0 €) y, con
+        // `productsOnly`, los puntos no cubren el envío.
+        if (discountCents >= order.totalWithTax || (limit.productsOnly && discountCents > order.subTotalWithTax)) {
             return { success: false, reason: 'EXCEEDS_ORDER_TOTAL' };
         }
 
@@ -321,10 +344,15 @@ export class LoyaltyService {
         return { debited: toDebit, transaction: result.transaction };
     }
 
+    /**
+     * Puntos por lo que el cliente paga en productos: el total cobrado (ya con
+     * promociones y con el canje de puntos restado) menos el envío. El envío es un
+     * coste real de transporte, así que no genera puntos.
+     */
     private calculateEarnedPoints(order: Order): number {
         const config = getLoyaltyConfig();
-        const euros = order.totalWithTax / 100;
-        return Math.floor(euros * config.pointsPerEuro);
+        const paidForProducts = Math.max(0, order.totalWithTax - (order.shippingWithTax ?? 0));
+        return Math.floor((paidForProducts / 100) * config.pointsPerEuro);
     }
 
     /** Neto de puntos SPEND/ADJUSTMENT de un pedido; si es negativo, hay un canje no revertido de esa cantidad. */
