@@ -31,6 +31,20 @@ El primer uso real será cargar el **catálogo base de develop** (los 5 producto
 
 ## La plantilla (`plantilla-catalogo.xlsx`)
 
+> **Actualización 01/12/2026.** El cliente ya tiene una plantilla de referencia: `docs/produccion/IronSavage-3-Plantilla-de-catalogo.xlsx`.
+> El importador debe leer **ese** formato, que cambia algunas decisiones de abajo para que la pueda rellenar alguien sin
+> conocimientos técnicos:
+> - Las columnas tienen nombres en español legible («Nombre del producto *», «Precio con IVA (€) *»…), no claves técnicas.
+> - El `slug` es **opcional** («Dirección web»): si está vacío, se genera a partir del nombre. Los productos se identifican
+>   por el nombre y las variantes por el SKU.
+> - Las variantes apuntan al producto por su **nombre** (desplegable), y las categorías y objetivos se escriben por
+>   **nombre** (`Proteínas`, `Ganar músculo | Recuperación`), no por slug.
+> - El IVA se elige como «General 21 %», «Reducido 10 %» o «Superreducido 4 %».
+> - Las filas con `EJEMPLO` en la columna A se ignoran (ISO SAVAGE con 4 variantes y un shaker).
+> - Fila 3: ayuda por columna; fila 4: cabeceras; datos desde la fila 5. Las columnas «¿Está completo?» y «Precio sin IVA»
+>   son fórmulas y se ignoran.
+> - La plantilla que se descargue del panel debe generar este mismo formato.
+
 Se genera en el servidor, así las listas desplegables salen siempre de los datos reales (categorías de IVA, objetivos, categorías existentes). Las columnas obligatorias van marcadas con `*` y en otro color. Cada hoja trae una fila de ejemplo en gris (ISO SAVAGE) que el importador ignora.
 
 **Hoja «Instrucciones»:** qué es cada hoja, la regla de crear/actualizar/nunca borrar, la de la celda vacía y el `-`, cómo nombrar las fotos y cómo se escribe la tabla nutricional.
