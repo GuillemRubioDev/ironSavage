@@ -98,6 +98,8 @@ export function AthleteDetailPage() {
 
     const [enabled, setEnabled] = useState(true);
     const [notes, setNotes] = useState('');
+    // En euros, como lo escribe el administrador; vacío = sin tope.
+    const [maxRedeem, setMaxRedeem] = useState('');
     const [profileMessage, setProfileMessage] = useState<string | null>(null);
     const [editingCodeId, setEditingCodeId] = useState<string | null>(null);
     const [addingCode, setAddingCode] = useState(false);
@@ -113,6 +115,7 @@ export function AthleteDetailPage() {
         if (athlete) {
             setEnabled(athlete.enabled);
             setNotes(athlete.notes ?? '');
+            setMaxRedeem(athlete.maxRedeemPerOrder != null ? String(athlete.maxRedeemPerOrder / 100) : '');
         }
     }, [athlete]);
 
@@ -132,7 +135,13 @@ export function AthleteDetailPage() {
     }
 
     const profileMutation = useMutation({
-        mutationFn: () => api.mutate(updateAthleteDocument, { id, input: { enabled, notes: notes || null } }),
+        mutationFn: () => {
+            const euros = maxRedeem.trim().replace(',', '.');
+            const parsed = Number(euros);
+            // Un valor no numérico se manda como -1 para que el servidor devuelva su mensaje de error.
+            const maxRedeemPerOrder = euros === '' ? null : Number.isFinite(parsed) ? Math.round(parsed * 100) : -1;
+            return api.mutate(updateAthleteDocument, { id, input: { enabled, notes: notes || null, maxRedeemPerOrder } });
+        },
         onSuccess: async result => {
             const payload = result.updateAthlete;
             setProfileMessage(payload.__typename === 'Athlete' ? t`Saved.` : payload.message);
@@ -279,6 +288,25 @@ export function AthleteDetailPage() {
                                     <Trans>Internal notes</Trans>
                                 </Label>
                                 <Textarea id="notes" rows={3} value={notes} onChange={e => setNotes(e.target.value)} />
+                            </div>
+                            <div className="space-y-1">
+                                <Label htmlFor="max-redeem">
+                                    <Trans>Maximum paid with points per order (€)</Trans>
+                                </Label>
+                                <Input
+                                    id="max-redeem"
+                                    inputMode="decimal"
+                                    className="w-40"
+                                    value={maxRedeem}
+                                    onChange={e => setMaxRedeem(e.target.value)}
+                                    placeholder={t`No limit`}
+                                />
+                                <p className="text-xs text-muted-foreground">
+                                    <Trans>
+                                        Leave it empty so the athlete can pay all the products of an order with points (shipping is
+                                        always paid). Regular customers keep the general limit of the points programme.
+                                    </Trans>
+                                </p>
                             </div>
                             <div className="flex items-center gap-3">
                                 <Button onClick={() => profileMutation.mutate()} disabled={profileMutation.isPending}>

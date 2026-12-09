@@ -26,6 +26,7 @@ export const GetMyAthleteProfileQuery = graphql(`
     query GetMyAthleteProfile {
         myAthleteProfile {
             enabled
+            maxRedeemPerOrder
             codes {
                 code
                 enabled
@@ -53,10 +54,62 @@ export const GetMyAthleteRewardsQuery = graphql(`
                 orderCode
                 baseAmount
                 currencyCode
+                rewardType
+                rewardValue
                 points
                 revertedPoints
                 status
+                reversals {
+                    createdAt
+                    reason
+                    points
+                }
             }
         }
+    }
+`);
+
+// Reglas públicas del programa de puntos (las mismas que aplica el servidor).
+export const GetLoyaltyProgramConfigQuery = graphql(`
+    query GetLoyaltyProgramConfig {
+        loyaltyProgramConfig {
+            pointsPerEuro
+            pointValueInCents
+            minRedeemablePoints
+            maxDiscountPerOrderCents
+        }
+    }
+`);
+
+// Límite de canje del cliente con sesión (los atletas pueden no tener tope fijo).
+export const GetLoyaltyRedeemLimitQuery = graphql(`
+    query GetLoyaltyRedeemLimit {
+        loyaltyRedeemLimit {
+            maxDiscountPerOrderCents
+            productsOnly
+        }
+    }
+`);
+
+// Canje de puntos sobre el pedido activo (el servidor valida mínimo, tope, total y saldo).
+export const RedeemLoyaltyPointsMutation = graphql(`
+    mutation RedeemLoyaltyPoints($points: Int!) {
+        redeemLoyaltyPoints(points: $points) {
+            __typename
+            ... on LoyaltyRedemption {
+                discountCents
+                balance
+            }
+            ... on LoyaltyRedemptionError {
+                errorCode
+                message
+            }
+        }
+    }
+`);
+
+export const CancelLoyaltyRedemptionMutation = graphql(`
+    mutation CancelLoyaltyRedemption {
+        cancelLoyaltyPointsRedemption
     }
 `);

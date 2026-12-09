@@ -54,7 +54,6 @@ export const GetProductDetailQuery = graphql(`
             assets {
                 id
                 preview
-                source
             }
             variants {
                 id
@@ -70,7 +69,10 @@ export const GetProductDetailQuery = graphql(`
                 featuredAsset {
                     id
                     preview
-                    source
+                }
+                assets {
+                    id
+                    preview
                 }
                 options {
                     id
@@ -92,6 +94,9 @@ export const GetProductDetailQuery = graphql(`
                     id
                     code
                     name
+                    customFields {
+                        swatchColor
+                    }
                 }
             }
             collections {

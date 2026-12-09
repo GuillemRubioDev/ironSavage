@@ -262,3 +262,43 @@ test('debitPointsUpTo never debits more than the current balance', async () => {
     const account = await db.accountRepo.findOne({ where: { customerId: 'cust-8' } });
     assert.equal(account.balance, 0);
 });
+
+test('shipping does not earn points: only what is paid for products counts', async () => {
+    const { service } = createService();
+    // 78,25 € cobrados, de los que 5 € son envío -> 73 puntos (no 78).
+    const order = { id: '12', code: 'ORDER012', customerId: 'cust-9', totalWithTax: 7825, shippingWithTax: 500 };
+
+    const result = await service.earnForOrder({}, order);
+
+    assert.equal(result.points, 73);
+});
+
+test('the general cap applies to normal customers; a redeem policy can lift it for some customers', async () => {
+    const { service } = createService();
+    // Imita la política de AthletesPlugin: sin tope fijo, pero los puntos no pagan el envío.
+    service.registerRedeemPolicy({
+        name: 'test-athletes',
+        getRedeemLimit: async (_ctx: unknown, customerId: string) =>
+            customerId === 'athlete-2' ? { maxDiscountPerOrderCents: null, productsOnly: true } : undefined,
+    });
+    await service.creditPoints({}, 'cust-10', 5000, 'ADJUSTMENT', undefined, 'seed');
+    await service.creditPoints({}, 'athlete-2', 9000, 'ATHLETE_REWARD', undefined, 'seed');
+    const order = (id: string, customerId: string) => ({
+        id,
+        code: `ORDER${id}`,
+        customerId,
+        subTotalWithTax: 8139,
+        totalWithTax: 8639, // 81,39 € de productos + 5 € de envío
+        surcharges: [],
+    });
+
+    const customer = await service.redeemPoints({}, order('13', 'cust-10'), 3000);
+    assert.equal(customer.reason, 'EXCEEDS_MAX_DISCOUNT', 'normal customers keep the 20 € cap');
+
+    const athleteTooMuch = await service.redeemPoints({}, order('14', 'athlete-2'), 8140);
+    assert.equal(athleteTooMuch.reason, 'EXCEEDS_ORDER_TOTAL', 'points never pay the shipping');
+
+    const athlete = await service.redeemPoints({}, order('15', 'athlete-2'), 8139);
+    assert.equal(athlete.success, true, 'athletes can pay every product with points');
+    assert.equal(athlete.discountCents, 8139);
+});

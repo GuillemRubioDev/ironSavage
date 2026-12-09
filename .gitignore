@@ -21,3 +21,19 @@ apps/server/.tanstack/
 
 # Capturas de red/consola del navegador hechas al depurar en local; no se suben.
 /_debug-postbodies.txt
+
+# Archivos que scripts/deploy.sh deja en el servidor: la copia del script que se
+# ejecuta (.deploy.sh, la extrae deploy.yml de la rama a desplegar) y el commit
+# desplegado (.deployed-sha).
+/.deploy.sh
+/.deployed-sha
+
+# Maquetas del asistente de diseño (brainstorming visual); solo para trabajar en local.
+/.superpowers/
+
+# Copias temporales de verificación del storefront (build de Next en local): nunca se suben.
+/tmp-*/
+
+# MemPalace per-project files (issue #185)
+mempalace.yaml
+entities.json

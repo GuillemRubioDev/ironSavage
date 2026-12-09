@@ -40,6 +40,8 @@ export interface CreateAthleteInput {
 export interface UpdateAthleteInput {
     enabled?: boolean;
     notes?: string | null;
+    /** Céntimos; null = sin tope (solo el total de productos). */
+    maxRedeemPerOrder?: number | null;
 }
 
 export type AthleteResult = { success: true; athlete: Athlete } | { success: false; reason: string };
@@ -63,6 +65,18 @@ export class AthleteService implements OnApplicationBootstrap {
         this.loyaltyService.registerEarnPolicy({
             name: 'athletes-do-not-earn-on-own-purchases',
             canEarnForOrder: async (ctx, order) => !(await this.isActiveAthleteCustomer(ctx, order)),
+        });
+        // Los atletas cobran en puntos, así que no tienen el tope por pedido de los
+        // clientes normales: pueden pagar con puntos hasta el total de los productos
+        // (el envío lo pagan siempre), salvo que el panel les ponga un tope propio.
+        this.loyaltyService.registerRedeemPolicy({
+            name: 'athletes-redeem-limit',
+            getRedeemLimit: async (ctx, customerId) => {
+                const athlete = await this.connection
+                    .getRepository(ctx, Athlete)
+                    .findOne({ where: { customerId, enabled: true, deletedAt: IsNull() } });
+                return athlete ? { maxDiscountPerOrderCents: athlete.maxRedeemPerOrder ?? null, productsOnly: true } : undefined;
+            },
         });
     }
 
@@ -172,6 +186,13 @@ export class AthleteService implements OnApplicationBootstrap {
                 const enabledChanged = input.enabled !== undefined && input.enabled !== athlete.enabled;
                 if (input.enabled !== undefined) athlete.enabled = input.enabled;
                 if (input.notes !== undefined) athlete.notes = input.notes?.trim() || null;
+                if (input.maxRedeemPerOrder !== undefined) {
+                    const max = input.maxRedeemPerOrder;
+                    if (max !== null && (!Number.isInteger(max) || max <= 0)) {
+                        throw new AthleteValidationError('The maximum redemption per order must be a positive amount, or empty for no limit');
+                    }
+                    athlete.maxRedeemPerOrder = max;
+                }
                 await this.connection.getRepository(txCtx, Athlete).save(athlete, { reload: false });
                 if (enabledChanged) {
                     for (const code of athlete.codes) {

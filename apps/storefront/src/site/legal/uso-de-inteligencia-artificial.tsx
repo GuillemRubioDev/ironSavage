@@ -1,7 +1,7 @@
 import {getTranslations} from 'next-intl/server';
 import {getRouteLocale} from '@/platform/i18n/server';
 import {SITE_NAME} from '@/config/metadata';
-import {LegalPageShell, legalPageMetadata, Placeholder} from '@/site/legal/legal-page';
+import {LegalPageShell, legalPageMetadata} from '@/site/legal/legal-page';
 import {Company} from '@/site/legal/company';
 
 export function generateMetadata() {
@@ -27,13 +27,10 @@ export default async function AiTransparencyPage() {
                     antes de publicarlo.
                 </p>
                 <p>
-                    Contenidos de la tienda (textos, imágenes o traducciones) creados o editados con ayuda de IA:{' '}
-                    <Placeholder>
-                        [INDICAR QUÉ CONTENIDOS SE HAN GENERADO CON IA —p. ej. descripciones, noticias, imágenes— O QUE
-                        NINGUNO]
-                    </Placeholder>
-                    . Si una imagen generada con IA pudiera confundirse con una fotografía real, la identificaremos como
-                    tal junto a la propia imagen.
+                    Algunos contenidos de la tienda (por ejemplo, descripciones, noticias, imágenes o traducciones)
+                    pueden haberse creado o editado con ayuda de herramientas de IA. Siempre los revisa una persona del
+                    equipo antes de publicarlos. Si una imagen generada con IA pudiera confundirse con una fotografía
+                    real, la identificaremos como tal junto a la propia imagen.
                 </p>
             </section>
 

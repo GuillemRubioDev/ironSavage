@@ -42,6 +42,14 @@ export const shopApiExtensions = gql`
         maxDiscountPerOrderCents: Int!
     }
 
+    "The redemption limit that applies to the signed-in customer (athletes can have their own)."
+    type LoyaltyRedeemLimit {
+        "Maximum discount (in cents) per order, or null for no fixed cap."
+        maxDiscountPerOrderCents: Int
+        "If true, points can only pay for products, never shipping."
+        productsOnly: Boolean!
+    }
+
     type LoyaltyRedemption {
         discountCents: Int!
         balance: Int!
@@ -61,6 +69,8 @@ export const shopApiExtensions = gql`
         loyaltyHistory(options: LoyaltyHistoryOptions): LoyaltyTransactionList!
         "Store-configured loyalty program rules, for displaying redemption options at checkout."
         loyaltyProgramConfig: LoyaltyProgramConfig!
+        "The signed-in customer's own redemption limit. Null if not signed in."
+        loyaltyRedeemLimit: LoyaltyRedeemLimit
     }
 
     extend type Mutation {

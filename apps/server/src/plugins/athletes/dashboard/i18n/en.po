@@ -117,9 +117,17 @@ msgstr "Search"
 msgid "Athletes"
 msgstr "Athletes"
 
+#: src/plugins/athletes/dashboard/athlete-detail.tsx
+msgid "Leave it empty so the athlete can pay all the products of an order with points (shipping is always paid). Regular customers keep the general limit of the points programme."
+msgstr "Leave it empty so the athlete can pay all the products of an order with points (shipping is always paid). Regular customers keep the general limit of the points programme."
+
 #: src/plugins/athletes/dashboard/customer-athlete-block.tsx
 msgid "Manage athlete"
 msgstr "Manage athlete"
+
+#: src/plugins/athletes/dashboard/athlete-detail.tsx
+msgid "Maximum paid with points per order (€)"
+msgstr "Maximum paid with points per order (€)"
 
 #: src/plugins/athletes/dashboard/athlete-new.tsx
 msgid "Phone (optional)"
@@ -375,6 +383,10 @@ msgstr "Manual adjustment (+/-)"
 #: src/plugins/athletes/dashboard/index.tsx
 msgid "New athlete"
 msgstr "New athlete"
+
+#: src/plugins/athletes/dashboard/athlete-detail.tsx
+msgid "No limit"
+msgstr "No limit"
 
 #: src/plugins/athletes/dashboard/athlete-detail.tsx
 #: src/plugins/athletes/dashboard/athlete-detail.tsx

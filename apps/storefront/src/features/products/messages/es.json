@@ -15,10 +15,10 @@
     "from": "Desde",
     "taxIncluded": "IVA incluido",
     "noImage": "Sin imagen",
-    "noImagesAvailable": "No hay imágenes disponibles",
-    "featuredProducts": "Productos destacados",
+    "featuredProducts": "Productos",
+    "featuredHighlight": "destacados",
     "relatedProducts": "Productos relacionados",
-    "viewAllProducts": "Ver todos los productos",
+    "viewAllProducts": "Ver todos",
     "allProducts": "Todos los productos",
     "allProductsDescription": "Explora nuestro catálogo completo en {siteName}",
     "notFound": "Producto no encontrado",
@@ -52,11 +52,8 @@
       }
     },
     "imageAlt": "{name}, imagen {index} de {total}",
-    "previousImage": "Imagen anterior",
-    "nextImage": "Imagen siguiente",
     "showImage": "Ver imagen {index} de {total}",
     "food": {
-      "title": "Información alimentaria",
       "ingredients": "Ingredientes",
       "allergens": "Alérgenos",
       "nutrition": "Información nutricional",
@@ -69,8 +66,29 @@
         "dose": "No superar la dosis diaria expresamente recomendada.",
         "diet": "Los complementos alimenticios no deben utilizarse como sustituto de una dieta equilibrada y variada y un modo de vida sano.",
         "children": "Mantener fuera del alcance de los niños más pequeños."
-      }
+      },
+      "description": "Descripción",
+      "ingredientsAllergens": "Ingredientes y alérgenos",
+      "otherInfo": "Otros datos"
     },
-    "netQuantity": "Cantidad neta: {quantity}"
+    "netQuantity": "Cantidad neta: {quantity}",
+    "quickAdd": "Añadir",
+    "quickAddLabel": "Añadir {name} al carrito",
+    "quickAddTitle": "Elige tu opción: {name}",
+    "quantity": "Cantidad",
+    "decreaseQuantity": "Quitar uno",
+    "increaseQuantity": "Añadir uno",
+    "viewDetails": "Ver ficha completa",
+    "productUnavailable": "Este producto ya no está disponible",
+    "pointsEarned": "{points, plural, one {Con esta compra sumas # punto} other {Con esta compra sumas # puntos}}",
+    "gallery": "Galería de fotos",
+    "facts": {
+      "title": "Cifras clave",
+      "protein": "de proteína por dosis",
+      "flavors": "sabores",
+      "netQuantity": "cantidad neta"
+    },
+    "optionUnavailable": "no disponible con la selección actual",
+    "galleryRole": "carrusel"
   }
 }

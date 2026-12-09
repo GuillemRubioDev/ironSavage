@@ -49,8 +49,13 @@ function createShopResolver(customer: { id: string } | null, athlete: any) {
                 points: 450,
                 revertedPoints: 0,
                 status: 'ACTIVE',
+                rewardType: 'PERCENTAGE',
+                rewardValue: 5,
                 customerId: 'buyer-1',
                 customerDiscountAmount: 1000,
+                reversals: [
+                    { createdAt: new Date('2026-01-03'), reason: 'MANUAL', points: 50, note: 'internal note', administratorUserId: 'admin-1' },
+                ],
             },
         ],
     }));
@@ -68,7 +73,22 @@ test('the athlete panel is resolved from the session, and never exposes the buye
 
     assert.equal(findOneByUserId.mock.calls[0].arguments[1], 'user-pedro');
     assert.equal(findByCustomerId.mock.calls[0].arguments[1], 'pedro');
-    assert.deepEqual(Object.keys(result.items[0]).sort(), ['baseAmount', 'code', 'createdAt', 'currencyCode', 'id', 'orderCode', 'points', 'revertedPoints', 'status']);
+    assert.deepEqual(Object.keys(result.items[0]).sort(), [
+        'baseAmount',
+        'code',
+        'createdAt',
+        'currencyCode',
+        'id',
+        'orderCode',
+        'points',
+        'reversals',
+        'revertedPoints',
+        'rewardType',
+        'rewardValue',
+        'status',
+    ]);
+    // De cada reversión el atleta solo ve fecha, motivo y puntos: ni la nota interna ni quién la hizo.
+    assert.deepEqual(Object.keys(result.items[0].reversals[0]).sort(), ['createdAt', 'points', 'reason']);
 });
 
 test('a regular customer gets no athlete profile and an empty reward list', async () => {

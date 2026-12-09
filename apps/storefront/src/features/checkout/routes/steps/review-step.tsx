@@ -2,20 +2,56 @@
 
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { Loader2, MapPin, Truck, CreditCard, Edit, Mail } from 'lucide-react';
+import { Loader2, MapPin, Truck, CreditCard, Edit, Mail, Lock } from 'lucide-react';
 import { useCheckout } from '../checkout-provider';
 import { placeOrder as placeOrderAction, getRedsysPaymentForm, type RedsysPaymentForm } from '../actions';
 import { Price } from '@/features/pricing/price';
-import {useTranslations} from 'next-intl';
+import {useLocale, useTranslations} from 'next-intl';
+import {toIntlLocale} from '@/platform/i18n/locale-utils';
 import {toast} from 'sonner';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 import { Link } from '@/platform/i18n/navigation';
+import { localizedPath } from '@/config/metadata';
+import { cn } from '@/lib/utils';
 
-/** Abre un texto legal en una pestaña nueva para no perder el checkout en curso. */
+/**
+ * Descarga el texto legal en PDF sin salir del checkout (abrir la página, aunque sea en
+ * otra pestaña, saca al cliente del pago en el móvil). El href se mantiene para
+ * accesibilidad y como alternativa: si la descarga falla, se abre la página en una
+ * pestaña nueva como antes.
+ */
 function LegalLink({ href, children }: { href: string; children: React.ReactNode }) {
+  const locale = useLocale();
+  const [downloading, setDownloading] = useState(false);
+
+  const onClick = async (event: React.MouseEvent<HTMLAnchorElement>) => {
+    // Ctrl/Cmd+clic o clic central: el usuario pide la página en otra pestaña.
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) return;
+    event.preventDefault();
+    if (downloading) return;
+    setDownloading(true);
+    const path = localizedPath(locale, href);
+    try {
+      const {downloadLegalPdf} = await import('@/lib/legal-pdf');
+      await downloadLegalPdf(path);
+    } catch (error) {
+      console.error('Error downloading legal PDF:', error);
+      window.open(path, '_blank', 'noopener');
+    } finally {
+      setDownloading(false);
+    }
+  };
+
   return (
-    <Link href={href} target="_blank" rel="noopener" className="underline underline-offset-2 hover:text-primary">
+    <Link
+      href={href}
+      target="_blank"
+      rel="noopener"
+      onClick={onClick}
+      aria-busy={downloading}
+      className={cn('underline underline-offset-2 hover:text-primary', downloading && 'cursor-progress opacity-60')}
+    >
       {children}
     </Link>
   );
@@ -48,12 +84,25 @@ function submitRedsysRedirect(form: RedsysPaymentForm) {
     formEl.appendChild(input);
   }
   document.body.appendChild(formEl);
+
+  // Sin Origin ni Referer hacia Redsys: su cortafuegos rechaza («Your request has not
+  // been processed… support ID») los pagos cuyo Origin es un dominio *.sslip.io como
+  // el del servidor de desarrollo, y Redsys no necesita ninguna de las dos cabeceras.
+  // Con la política no-referrer el navegador envía «Origin: null». La política se toma
+  // en el momento de submit(), así que se quita en el acto: si el cliente vuelve atrás
+  // desde Redsys, las Server Actions (que comprueban el Origin) siguen funcionando.
+  const referrerPolicy = document.createElement('meta');
+  referrerPolicy.name = 'referrer';
+  referrerPolicy.content = 'no-referrer';
+  document.head.appendChild(referrerPolicy);
   formEl.submit();
+  referrerPolicy.remove();
 }
 
 export default function ReviewStep({ onEditStep }: ReviewStepProps) {
   const t = useTranslations('Checkout');
   const { order, paymentMethods, selectedPaymentMethodCode, isGuest } = useCheckout();
+  const locale = useLocale();
   const [loading, setLoading] = useState(false);
   const [termsAccepted, setTermsAccepted] = useState(false);
 
@@ -234,11 +283,12 @@ export default function ReviewStep({ onEditStep }: ReviewStepProps) {
       <Button
         onClick={handlePlaceOrder}
         disabled={loading || !termsAccepted || !order.shippingAddress || !order.shippingLines?.length || !selectedPaymentMethodCode}
-        size="lg"
-        className="w-full"
+        size="xl"
+        // El importe puede ser largo: en móviles estrechos el texto pasa a dos líneas.
+        className="w-full h-auto min-h-12 whitespace-normal py-3 text-balance"
       >
-        {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-        {t('placeOrder')}
+        {loading ? <Loader2 className="animate-spin" aria-hidden="true" /> : <Lock aria-hidden="true" />}
+        {t('payAmount', {amount: new Intl.NumberFormat(toIntlLocale(locale), {style: 'currency', currency: order.currencyCode}).format(order.totalWithTax / 100)})}
       </Button>
 
       {(!order.shippingAddress || !order.shippingLines?.length || !selectedPaymentMethodCode) ? (

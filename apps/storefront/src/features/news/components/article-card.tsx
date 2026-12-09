@@ -14,24 +14,28 @@ interface ArticleCardProps {
         coverImage?: {preview: string} | null;
     };
     locale: string;
+    /** h2 en el listado de noticias (bajo su h1); h3 donde la tarjeta va bajo otro h2 (portada). */
+    headingLevel?: 'h2' | 'h3';
 }
 
-export function ArticleCard({article, locale}: ArticleCardProps) {
+export function ArticleCard({article, locale, headingLevel = 'h3'}: ArticleCardProps) {
+    const Heading = headingLevel;
     const title = locale === 'es' ? article.titleEs : article.titleEn;
     const excerpt = locale === 'es' ? article.excerptEs : article.excerptEn;
 
     return (
         <Link
             href={`/noticias/${article.slug}`}
-            className="group block rounded-xl border border-border overflow-hidden bg-card hover:shadow-lg transition-shadow duration-200"
+            className="hover-lift img-zoom group block overflow-hidden rounded-lg border border-border bg-card"
         >
             <div className="relative aspect-video bg-muted">
                 {article.coverImage ? (
                     <Image
-                        src={`${article.coverImage.preview}?preset=medium`}
+                        src={article.coverImage.preview}
                         alt={title}
                         fill
-                        className="object-cover transition-transform duration-300 group-hover:scale-105"
+                        sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
+                        className="object-cover"
                     />
                 ) : (
                     <div className="flex h-full w-full items-center justify-center text-muted-foreground">
@@ -43,9 +47,9 @@ export function ArticleCard({article, locale}: ArticleCardProps) {
                 {article.publishedAt && (
                     <p className="text-xs text-muted-foreground">{formatDate(article.publishedAt, 'long', locale)}</p>
                 )}
-                <h3 className="font-semibold text-lg leading-snug group-hover:text-primary transition-colors">
+                <Heading className="text-2xl leading-tight transition-colors group-hover:text-primary">
                     {title}
-                </h3>
+                </Heading>
                 <p className="text-sm text-muted-foreground line-clamp-2">{excerpt}</p>
             </div>
         </Link>

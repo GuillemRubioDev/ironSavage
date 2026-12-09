@@ -1,47 +1,38 @@
 import type {Metadata, Viewport} from "next";
 import {locale as rootLocale} from "next/root-params";
 import {hasLocale, NextIntlClientProvider} from "next-intl";
-import {Black_Ops_One, Geist_Mono, Inter, Oswald} from "next/font/google";
+import {Barlow_Condensed, Inter} from "next/font/google";
 import {getMessages, getTranslations, setRequestLocale} from "next-intl/server";
 import {notFound} from "next/navigation";
+import {ViewTransition} from "react";
 import {routing} from "@/platform/i18n/routing";
 import {toOgLocale} from "@/platform/i18n/locale-utils";
 import {getRouteLocale} from "@/platform/i18n/server";
 import {Toaster} from "@/components/ui/sonner";
+import {CartDrawerProvider} from "@/features/cart/cart-drawer";
 import {TopBar} from '@/site/navigation/top-bar';
 import {Navbar} from '@/site/navigation/navbar';
 import {Footer} from "@/site/footer";
 import {ThemeProvider} from "@/site/providers/theme-provider";
 import {CookieConsentRoot} from "@/site/cookie-consent/cookie-consent-root";
+import {EnvironmentBadge} from "@/site/app-shell/environment-badge";
+import {AppFreshness} from "@/site/app-shell/app-freshness";
+import {EntranceOnce} from "@/components/motion/entrance-once";
+import {NoPinchZoom} from "@/site/app-shell/no-pinch-zoom";
 import {DEFAULT_OG_IMAGES, SITE_NAME, SITE_URL} from "@/config/metadata";
 
-// Inter: texto de interfaz y cuerpo muy legible. Oswald: fuente condensada y de trazo
-// grueso para títulos, la «voz deportiva» de la marca; nunca para el texto normal (ver
-// las reglas `.text-display`/`h1..h6` en globals.css).
+// Inter: texto de interfaz, cuerpo y precios (con cifras tabulares).
 const inter = Inter({
     variable: "--font-inter",
     subsets: ["latin"],
 });
 
-const oswald = Oswald({
-    variable: "--font-oswald",
+// Barlow Condensed cursiva: titulares, nombres de producto y cifras grandes de marca.
+const barlowCondensed = Barlow_Condensed({
+    variable: "--font-barlow-condensed",
     subsets: ["latin"],
-    weight: ["400", "500", "600", "700"],
-});
-
-const geistMono = Geist_Mono({
-    variable: "--font-geist-mono",
-    subsets: ["latin"],
-});
-
-// Fuente gruesa de estarcido militar, con remates angulosos parecidos a las letras del
-// logo real de IRON SAVAGE. Solo para el «ENTRENA» de la portada
-// (site/home/promo-carousel.tsx), nunca como fuente de títulos general: Oswald sigue
-// siendo la «voz deportiva» de los títulos normales.
-const blackOpsOne = Black_Ops_One({
-    variable: "--font-brand-display",
-    subsets: ["latin"],
-    weight: "400",
+    weight: ["700", "800", "900"],
+    style: ["italic"],
 });
 
 export function generateStaticParams() {
@@ -88,10 +79,17 @@ export async function generateMetadata(): Promise<Metadata> {
     };
 }
 
+// Sin zoom con dos dedos ni doble toque en el móvil, por decisión de diseño (el zoom
+// accidental descolocaba la tienda). Chrome Android respeta maximumScale/userScalable;
+// iOS Safari los ignora y lo bloquea NoPinchZoom (site/app-shell/no-pinch-zoom.tsx), y
+// globals.css usa `touch-action: pan-x pan-y`. Incumple WCAG 1.4.4 para el gesto: queda
+// declarado en la página de accesibilidad, con las alternativas (zoom de texto del
+// navegador y "Forzar zoom" de Chrome, que anula esta configuración).
 export const viewport: Viewport = {
     width: "device-width",
     initialScale: 1,
-    maximumScale: 5,
+    maximumScale: 1,
+    userScalable: false,
     themeColor: [
         {media: "(prefers-color-scheme: light)", color: "#ffffff"},
         {media: "(prefers-color-scheme: dark)", color: "#000000"},
@@ -110,13 +108,16 @@ export default async function LocaleLayout({children}: {children: React.ReactNod
     const tNav = await getTranslations({locale, namespace: 'Navigation'});
 
     return (
-        <html lang={locale} data-scroll-behavior="smooth" suppressHydrationWarning>
-            <body
-                className={`${inter.variable} ${oswald.variable} ${geistMono.variable} ${blackOpsOne.variable} antialiased flex flex-col min-h-screen`}
-            >
+        // Las variables de fuente van en <html>: los tokens (--font-display, --font-sans…)
+        // se definen en :root y solo se resuelven si la variable existe en ese mismo nivel.
+        <html lang={locale} data-scroll-behavior="smooth" suppressHydrationWarning className={`${inter.variable} ${barlowCondensed.variable}`}>
+            <body className="antialiased flex flex-col min-h-screen">
+                <EnvironmentBadge />
                 <NextIntlClientProvider locale={locale} messages={messages}>
                     <ThemeProvider>
                         <CookieConsentRoot>
+                        {/* Panel lateral del carrito: lo abren las tarjetas y la ficha al añadir. */}
+                        <CartDrawerProvider>
                             {/* WCAG 2.4.1: primer elemento enfocable, visible solo con el foco;
                                 quien usa teclado se salta la cabecera y los menús. */}
                             <a
@@ -130,12 +131,28 @@ export default async function LocaleLayout({children}: {children: React.ReactNod
                             {/* Único desplazamiento centralizado para la cabecera fija
                                 TopBar + Navbar: el contenido de cada página empieza aquí,
                                 debajo de la cabecera, sin compensaciones por página. Ver
-                                --header-offset en globals.css. */}
-                            <main id="main-content" tabIndex={-1} className="flex-1 pt-[var(--header-offset)] print:pt-0 focus:outline-none">
-                                {children}
+                                --header-offset en globals.css.
+                                min-h-screen: el pie siempre empieza por debajo de la pantalla. Sin
+                                ella, en escritorio un skeleton más bajo que la ventana subía el pie a
+                                media pantalla durante la carga y luego saltaba abajo. */}
+                            <main id="main-content" tabIndex={-1} className="flex-1 min-h-screen pt-[var(--header-offset)] print:min-h-0 print:pt-0 focus:outline-none">
+                                {/* Fundido entre páginas en navegadores que lo soportan; ver ::view-transition en globals.css.
+                                    Solo con el tipo de transición de los enlaces (PAGE_TRANSITION en
+                                    platform/i18n/navigation): un Suspense que muestra su contenido o un
+                                    router.refresh() no funden la página entera ni encadenan un fundido
+                                    detrás de otro (cada uno retrasaba el siguiente cambio ~250 ms).
+                                    El div es la única caja que se captura, siempre a todo el ancho: sin
+                                    él se emparejaban los bloques de la página vieja con los de la nueva
+                                    (p. ej. la banda de la lista con el contenedor centrado de la ficha)
+                                    y la captura vieja se encogía y desplazaba hasta la caja nueva. */}
+                                <ViewTransition update={{navegacion: 'pagina', default: 'none'}} default="none"><div>{children}</div></ViewTransition>
                             </main>
                             <Footer/>
                             <Toaster/>
+                            <AppFreshness/>
+                            <EntranceOnce/>
+                            <NoPinchZoom/>
+                        </CartDrawerProvider>
                         </CookieConsentRoot>
                     </ThemeProvider>
                 </NextIntlClientProvider>

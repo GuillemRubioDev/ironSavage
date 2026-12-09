@@ -1,7 +1,7 @@
 {
   "NotFound": {
-    "title": "Página no encontrada",
-    "message": "La página que buscas no existe, se ha movido o no está disponible temporalmente.",
+    "title": "Te has salido de la ruta",
+    "message": "Esta página no existe o se ha movido. Vuelve al inicio o sigue por la tienda.",
     "goHome": "Ir al inicio",
     "browseProducts": "Ver productos",
     "popularCollections": "Categorías populares"
@@ -26,6 +26,25 @@
     "copyright": "Iron Savage. Todos los derechos reservados.",
     "aiNotice": "Este sitio se ha desarrollado con ayuda de herramientas de inteligencia artificial.",
     "aiNoticeLink": "Más información",
-    "version": "Versión {version}"
+    "version": "Versión {version}",
+    "shop": "Tienda",
+    "help": "Ayuda",
+    "paymentMethods": "Medios de pago aceptados"
+  },
+  "ErrorPage": {
+    "title": "Algo ha fallado",
+    "message": "No hemos podido cargar esta página. Suele ser un problema puntual.",
+    "redirecting": "Te llevamos al inicio en {seconds} s…",
+    "reloading": "Volvemos a intentarlo en {seconds} s…",
+    "retry": "Reintentar",
+    "goHome": "Ir al inicio",
+    "stay": "Quedarme aquí",
+    "reference": "Referencia del error: {digest}"
+  },
+  "AppUpdate": {
+    "newVersion": "Hay una versión nueva de la tienda. Actualizando…",
+    "newVersionManual": "Hay una versión nueva de la tienda.",
+    "refresh": "Actualizar",
+    "updated": "Tienda actualizada a la última versión"
   }
 }

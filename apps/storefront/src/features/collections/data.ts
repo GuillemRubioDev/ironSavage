@@ -1,11 +1,12 @@
 import {cacheLife, cacheTag} from 'next/cache';
 import {query} from '@/platform/vendure/api';
-import {GetTopCollectionsQuery, GetAllCollectionsQuery, GetCollectionFallbackImagesQuery} from './graphql';
+import {GetTopCollectionsQuery, GetAllCollectionsQuery, GetCollectionFallbackImagesQuery, GetGoalCollectionsQuery} from './graphql';
 
 export async function getTopCollections(locale: string) {
     'use cache';
     cacheLife('days');
     cacheTag(`collections-${locale}`);
+    cacheTag('collections');
 
     const result = await query(GetTopCollectionsQuery, undefined, {languageCode: locale});
     return result.data.collections.items;
@@ -49,6 +50,7 @@ export async function getTopCollectionsWithImages(locale: string): Promise<Colle
     'use cache';
     cacheLife('days');
     cacheTag(`collections-with-images-${locale}`);
+    cacheTag('collections');
 
     const collections = await getTopCollections(locale);
 
@@ -76,6 +78,8 @@ export async function getTopCollectionsWithImages(locale: string): Promise<Colle
 export interface CollectionSummary {
     name: string;
     slug: string;
+    /** Categoría principal (cuelga de la raíz), no un objetivo ni una subcolección. */
+    isCategory: boolean;
 }
 
 /**
@@ -87,7 +91,22 @@ export async function getCollectionsMap(locale: string): Promise<Map<string, Col
     'use cache';
     cacheLife('days');
     cacheTag(`collections-map-${locale}`);
+    cacheTag('collections');
 
     const result = await query(GetAllCollectionsQuery, undefined, {languageCode: locale});
-    return new Map(result.data.collections.items.map(c => [c.id, {name: c.name, slug: c.slug}]));
+    // "1" es la colección raíz de Vendure, como en GetTopCollectionsQuery.
+    return new Map(result.data.collections.items.map(c => [c.id, {name: c.name, slug: c.slug, isCategory: c.parentId === '1'}]));
+}
+
+/** Objetivos para la portada y la cabecera; vacío si la tienda no tiene el seed de objetivos. */
+export async function getGoalCollections(locale: string): Promise<CollectionWithImage[]> {
+    'use cache';
+    cacheLife('days');
+    cacheTag(`goal-collections-${locale}`);
+    cacheTag('collections');
+
+    const result = await query(GetGoalCollectionsQuery, undefined, {languageCode: locale});
+    return [...result.data.collections.items]
+        .sort((a, b) => a.position - b.position)
+        .map(c => ({id: c.id, name: c.name, slug: c.slug, imageUrl: c.featuredAsset?.preview ?? null}));
 }

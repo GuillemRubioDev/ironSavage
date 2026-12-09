@@ -1,5 +1,7 @@
 import {
+    Asset,
     dummyPaymentHandler,
+    DefaultGuestCheckoutStrategy,
     DefaultJobQueuePlugin,
     DefaultSchedulerPlugin,
     DefaultSearchPlugin,
@@ -16,6 +18,7 @@ import { ReviewsPlugin } from './plugins/reviews/reviews.plugin';
 import { ContentPlugin, contentPermission } from './plugins/content/content.plugin';
 import { DashboardExtrasPlugin } from './plugins/dashboard-extras/dashboard-extras.plugin';
 import { BannersPlugin } from './plugins/banners/banners.plugin';
+import { StorefrontSettingsPlugin } from './plugins/storefront-settings/storefront-settings.plugin';
 import { OrderToolsPlugin } from './plugins/order-tools/order-tools.plugin';
 import { LegalAcceptancePlugin } from './plugins/legal-acceptance/legal-acceptance.plugin';
 import { productFoodInformationFields, variantFoodInformationFields } from './product-food-information';
@@ -26,6 +29,8 @@ import { bannerPermission } from './plugins/banners/banner.permission';
 import { TransactionalEmailPlugin } from './plugins/transactional-email/transactional-email.plugin';
 import { PriceDisplayPlugin } from './plugins/price-display/price-display.plugin';
 import { PosixAssetNamingStrategy } from './posix-asset-naming-strategy';
+import { WebpAssetPreviewStrategy } from './webp-asset-preview-strategy';
+import { CappedImageTransformStrategy } from './capped-image-transform-strategy';
 import { posixAssetStorageStrategyFactory } from './posix-asset-storage-strategy-factory';
 import { getAssetUrlPrefix, getCorsOrigin, runProductionSafetyChecks } from './production-safety';
 import { graphqlRateLimitMiddleware } from './plugins/security/graphql-rate-limit.middleware';
@@ -116,10 +121,49 @@ export const config: VendureConfig = {
         // registra el suyo siempre, con su hook `configuration` de abajo.
         paymentMethodHandlers: includeDummyPaymentHandler() ? [dummyPaymentHandler] : [],
     },
+    orderOptions: {
+        // Solo compran clientes con cuenta y sesión iniciada: sin esto, la Shop API
+        // permite asignar un cliente invitado al pedido (setCustomerForOrder) y pagar
+        // sin registrarse. El storefront también lo exige (proxy.ts y checkout), pero
+        // la garantía real está aquí. El carrito anónimo sigue funcionando y se une al
+        // del cliente al iniciar sesión.
+        guestCheckoutStrategy: new DefaultGuestCheckoutStrategy({
+            allowGuestCheckouts: false,
+            allowGuestCheckoutForRegisteredCustomers: false,
+        }),
+    },
     // Al añadir o cambiar campos personalizados hay que actualizar la base de
     // datos con una migración. Ver la sección «Migraciones» del README.md y
     // docs/database-migrations.md.
     customFields: {
+        GlobalSettings: [
+            {
+                // Imagen del panel de marca de login y registro (la lee el storefront con
+                // la consulta pública storefrontSettings del plugin storefront-settings).
+                name: 'authPanelImage',
+                type: 'relation',
+                entity: Asset,
+                eager: true,
+                nullable: true,
+                // Privado (en Vendure public vale true por defecto): la imagen la expone solo
+                // la consulta storefrontSettings del plugin storefront-settings.
+                public: false,
+                label: [
+                    { languageCode: LanguageCode.en, value: 'Sign-in panel image' },
+                    { languageCode: LanguageCode.es, value: 'Imagen del panel de acceso' },
+                ],
+                description: [
+                    {
+                        languageCode: LanguageCode.en,
+                        value: 'Image on the brand panel of the store sign-in and register pages. Empty: dark brand background. Remove it here before deleting the asset.',
+                    },
+                    {
+                        languageCode: LanguageCode.es,
+                        value: 'Imagen del panel de marca de las páginas de acceso y registro de la tienda. Vacío: fondo oscuro de marca. Quítala aquí antes de borrar el archivo.',
+                    },
+                ],
+            },
+        ],
         Product: [
             {
                 name: 'isNew',
@@ -189,6 +233,30 @@ export const config: VendureConfig = {
             },
             ...variantFoodInformationFields,
         ],
+        ProductOption: [
+            {
+                // Muestra de color de la opción (p. ej. el sabor) en los botones de la ficha.
+                name: 'swatchColor',
+                type: 'string',
+                nullable: true,
+                public: true,
+                pattern: '^#[0-9a-fA-F]{6}$',
+                label: [
+                    { languageCode: LanguageCode.en, value: 'Swatch colour' },
+                    { languageCode: LanguageCode.es, value: 'Color de muestra' },
+                ],
+                description: [
+                    {
+                        languageCode: LanguageCode.en,
+                        value: 'Optional hex colour (e.g. #8B4513 for chocolate) shown as a dot on the option button in the store. Empty: no dot.',
+                    },
+                    {
+                        languageCode: LanguageCode.es,
+                        value: 'Color hexadecimal opcional (p. ej. #8B4513 para chocolate) que se ve como un punto en el botón de la opción en la tienda. Vacío: sin punto.',
+                    },
+                ],
+            },
+        ],
     },
     plugins: [
         // IDE interactivo de GraphQL para las dos APIs, solo en desarrollo. Lo
@@ -207,6 +275,11 @@ export const config: VendureConfig = {
             // producción hay que fijarlo con ASSET_URL_PREFIX; production-safety.ts
             // explica por qué aquí había antes un dominio de ejemplo fijo.
             assetUrlPrefix: getAssetUrlPrefix(IS_DEV),
+            // Preview en WebP de calidad alta (máx. 2048 px): es la fuente de la que
+            // next/image genera cada tamaño en AVIF/WebP. Ver webp-asset-preview-strategy.ts.
+            previewStrategy: new WebpAssetPreviewStrategy(),
+            // Ancho/alto de ?w=/?h= limitados a 2048 px. Ver capped-image-transform-strategy.ts.
+            imageTransformStrategy: new CappedImageTransformStrategy(),
         }),
         DefaultSchedulerPlugin.init(),
         DefaultJobQueuePlugin.init({ useDatabaseForBuffer: true }),
@@ -241,6 +314,7 @@ export const config: VendureConfig = {
         ContentPlugin,
         DashboardExtrasPlugin,
         BannersPlugin,
+        StorefrontSettingsPlugin,
         OrderToolsPlugin,
         // Prueba de aceptación de los términos (cuándo y qué versión) en cada pedido de la tienda.
         LegalAcceptancePlugin,

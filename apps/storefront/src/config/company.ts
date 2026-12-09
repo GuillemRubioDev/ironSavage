@@ -6,28 +6,35 @@
  */
 export const COMPANY: Record<CompanyField, string | null> = {
     /** Razón social (S.L., S.A.…) o nombre completo del titular si es autónomo. */
-    legalName: null,
-    taxId: null,
-    address: null,
+    legalName: 'IRON SAVAGE, S.L.',
+    taxId: 'B88784046',
+    // Sin piso ni puerta a petición de la empresa (es un domicilio particular). Pendiente de que el abogado
+    // confirme que basta así para el art. 10 de la LSSI-CE.
+    address: 'Passatge Caralt, 14, 08924 Santa Coloma de Gramenet (Barcelona)',
     /** Datos del Registro Mercantil (tomo, folio, hoja). No aplica a autónomos. */
-    registry: null,
-    contactEmail: null,
+    // Transcrito del Excel de la empresa. Falta confirmar que el registro es el de Barcelona (hoja «B»).
+    registry: 'Registro Mercantil de Barcelona, IRUS 1000474863063, folio 1, hoja B-658167, inscripción 1.ª',
+    // Provisional: pasará a atencionalcliente@<dominio> cuando exista el correo de la empresa.
+    contactEmail: 'ironsavagesuplements@gmail.com',
     /** Puede ser el mismo que contactEmail. */
-    privacyEmail: null,
-    phone: null,
+    // Provisional: pasará a privacidad@<dominio>.
+    privacyEmail: 'ironsavagesuplements@gmail.com',
+    phone: '+34 645 599 120',
     /** Nº RGSEAA / comunicación sanitaria de la actividad de complementos alimenticios, si aplica. */
     healthRegistry: null,
     /** Delegado de Protección de Datos, si se ha nombrado. */
-    dpo: null,
-    hostingProvider: null,
+    dpo: 'no se ha designado',
+    hostingProvider: 'OVH SAS (OVHcloud), Francia (Unión Europea)',
+    // Se rellena al contratar Google Workspace: 'Google Cloud EMEA Ltd. (Google Workspace), Irlanda (Unión Europea)'.
     emailProvider: null,
-    carriers: null,
-    returnsAddress: null,
-    deliveryTimes: null,
+    carriers: 'GLS',
+    returnsAddress: 'IRON SAVAGE – Carrer Vistalegre, 5, local 2, 08921 Santa Coloma de Gramenet (Barcelona)',
+    // La empresa lo dejó en «Pendiente»: confirmar antes de abrir.
+    deliveryTimes: '24–48 h laborables en la península y 3–5 días laborables en Baleares',
     /** Quién paga la devolución tras un desistimiento (normalmente el cliente, y debe indicarse). */
-    returnCosts: null,
+    returnCosts: 'a cargo del cliente, salvo que el producto sea defectuoso o no sea el que pediste',
     /** Sistema de resolución alternativa de conflictos / junta arbitral de consumo al que se adhiere la empresa, si lo hay. */
-    adrEntity: null,
+    adrEntity: 'la empresa no está adherida a ninguna',
 };
 
 export type CompanyField =

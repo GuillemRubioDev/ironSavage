@@ -11,7 +11,7 @@
 # misma red que un vendure-server ya arrancado y sano, no con un `docker compose
 # build` aislado. Ver la nota «problemas encontrados» del informe de la Fase 15.
 
-FROM node:20-alpine AS deps
+FROM node:24-alpine AS deps
 WORKDIR /app
 COPY package.json package-lock.json ./
 COPY apps/server/package.json apps/server/package.json
@@ -22,7 +22,7 @@ COPY apps/storefront/package.json apps/storefront/package.json
 # el mkdir mantiene válido ese COPY si algún día se suben a la raíz.
 RUN npm ci && mkdir -p apps/storefront/node_modules
 
-FROM node:20-alpine AS build
+FROM node:24-alpine AS build
 WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
 COPY package.json package-lock.json ./
@@ -35,6 +35,10 @@ ARG NEXT_PUBLIC_SITE_URL
 ARG NEXT_PUBLIC_SITE_NAME
 # ID de medición de Google Analytics 4 (G-XXXXXXX). Vacío = sin analítica.
 ARG NEXT_PUBLIC_GA_ID
+# Entorno del servidor (DEPLOY_ENV): "development" muestra el indicador "Develop"
+# en la esquina superior izquierda; "production" no muestra nada.
+ARG NEXT_PUBLIC_DEPLOY_ENV=production
+ENV NEXT_PUBLIC_DEPLOY_ENV=$NEXT_PUBLIC_DEPLOY_ENV
 ENV NEXT_PUBLIC_SITE_URL=$NEXT_PUBLIC_SITE_URL
 ENV NEXT_PUBLIC_SITE_NAME=$NEXT_PUBLIC_SITE_NAME
 ENV NEXT_PUBLIC_GA_ID=$NEXT_PUBLIC_GA_ID
@@ -50,7 +54,7 @@ ENV API_DOMAIN=$API_DOMAIN
 RUN npm run build -w storefront
 
 # ---- runtime (imagen final) ----
-FROM node:20-alpine AS runtime
+FROM node:24-alpine AS runtime
 ENV NODE_ENV=production
 RUN addgroup -S nextjs && adduser -S nextjs -G nextjs
 WORKDIR /app
@@ -65,6 +69,11 @@ WORKDIR /app
 COPY --from=build --chown=nextjs:nextjs /app/apps/storefront/.next/standalone ./
 COPY --from=build --chown=nextjs:nextjs /app/apps/storefront/.next/static ./apps/storefront/.next/static
 COPY --from=build --chown=nextjs:nextjs /app/apps/storefront/public ./apps/storefront/public
+# Caché de next/image (las versiones AVIF/WebP de cada imagen y ancho). Se monta en
+# un volumen (storefront_image_cache en docker-compose.prod.yml) para que no se
+# pierda en cada despliegue; la carpeta tiene que existir y ser de nextjs para que
+# Docker cree el volumen con ese dueño.
+RUN mkdir -p apps/storefront/.next/cache/images && chown -R nextjs:nextjs apps/storefront/.next/cache
 USER nextjs
 EXPOSE 3001
 ENV PORT=3001

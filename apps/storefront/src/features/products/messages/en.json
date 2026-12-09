@@ -15,10 +15,10 @@
     "from": "From",
     "taxIncluded": "VAT included",
     "noImage": "No image",
-    "noImagesAvailable": "No images available",
-    "featuredProducts": "Featured Products",
+    "featuredProducts": "Featured",
+    "featuredHighlight": "products",
     "relatedProducts": "Related Products",
-    "viewAllProducts": "View All Products",
+    "viewAllProducts": "View all",
     "allProducts": "All Products",
     "allProductsDescription": "Browse our full product catalog at {siteName}",
     "notFound": "Product Not Found",
@@ -52,11 +52,8 @@
       }
     },
     "imageAlt": "{name}, image {index} of {total}",
-    "previousImage": "Previous image",
-    "nextImage": "Next image",
     "showImage": "Show image {index} of {total}",
     "food": {
-      "title": "Food information",
       "ingredients": "Ingredients",
       "allergens": "Allergens",
       "nutrition": "Nutrition facts",
@@ -69,8 +66,29 @@
         "dose": "Do not exceed the recommended daily dose.",
         "diet": "Food supplements should not be used as a substitute for a varied and balanced diet and a healthy lifestyle.",
         "children": "Keep out of the reach of young children."
-      }
+      },
+      "description": "Description",
+      "ingredientsAllergens": "Ingredients and allergens",
+      "otherInfo": "Other information"
     },
-    "netQuantity": "Net quantity: {quantity}"
+    "netQuantity": "Net quantity: {quantity}",
+    "quickAdd": "Add",
+    "quickAddLabel": "Add {name} to cart",
+    "quickAddTitle": "Choose your option: {name}",
+    "quantity": "Quantity",
+    "decreaseQuantity": "Decrease quantity",
+    "increaseQuantity": "Increase quantity",
+    "viewDetails": "View full details",
+    "productUnavailable": "This product is no longer available",
+    "pointsEarned": "{points, plural, one {You earn # point with this purchase} other {You earn # points with this purchase}}",
+    "gallery": "Photo gallery",
+    "facts": {
+      "title": "Key figures",
+      "protein": "protein per serving",
+      "flavors": "flavours",
+      "netQuantity": "net quantity"
+    },
+    "optionUnavailable": "not available with the current selection",
+    "galleryRole": "carousel"
   }
 }
