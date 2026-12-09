@@ -27,9 +27,10 @@ export default async function AiTransparencyPage() {
                     antes de publicarlo.
                 </p>
                 <p>
-                    Contenidos de la tienda (textos, imágenes o traducciones) creados o editados con ayuda de IA:
-                    ninguno. Si una imagen generada con IA pudiera confundirse con una fotografía real, la identificaremos como
-                    tal junto a la propia imagen.
+                    Algunos contenidos de la tienda (por ejemplo, descripciones, noticias, imágenes o traducciones)
+                    pueden haberse creado o editado con ayuda de herramientas de IA. Siempre los revisa una persona del
+                    equipo antes de publicarlos. Si una imagen generada con IA pudiera confundirse con una fotografía
+                    real, la identificaremos como tal junto a la propia imagen.
                 </p>
             </section>
 
