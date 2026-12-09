@@ -22,7 +22,7 @@ export const EMPTY_CODE_FORM: AthleteCodeFormValue = {
     discountType: 'PERCENTAGE',
     discountValue: '10',
     rewardType: 'PERCENTAGE',
-    rewardValue: '5',
+    rewardValue: '10',
 };
 
 /** Forma de la API → forma del formulario (los descuentos fijos se editan en euros y se guardan en céntimos). */

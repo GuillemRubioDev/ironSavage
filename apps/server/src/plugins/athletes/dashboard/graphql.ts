@@ -34,6 +34,7 @@ export const athleteDetailDocument = graphql(`
             createdAt
             enabled
             notes
+            maxRedeemPerOrder
             customerId
             customer {
                 id

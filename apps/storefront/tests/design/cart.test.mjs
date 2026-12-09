@@ -32,6 +32,18 @@ test('el máximo canjeable respeta saldo, tope por pedido y total del pedido', a
     assert.equal(maxRedeemablePoints({...base, balance: 0, orderTotalWithTax: 1500}), 0);
 });
 
+test('atletas: sin tope fijo, pueden pagar todos los productos con puntos pero nunca el envío', async () => {
+    const {maxRedeemablePoints} = await load('features/loyalty/redemption.ts');
+    const athlete = {pointValueInCents: 1, maxDiscountPerOrderCents: null, productsOnly: true};
+    // 81,39 € de productos + 5 € de envío.
+    assert.equal(maxRedeemablePoints({...athlete, balance: 20000, orderSubTotalWithTax: 8139, orderTotalWithTax: 8639}), 8139);
+    assert.equal(maxRedeemablePoints({...athlete, balance: 3000, orderSubTotalWithTax: 8139, orderTotalWithTax: 8639}), 3000);
+    // Con envío gratis siempre queda al menos 1 céntimo por pagar.
+    assert.equal(maxRedeemablePoints({...athlete, balance: 20000, orderSubTotalWithTax: 8139, orderTotalWithTax: 8139}), 8138);
+    // Con tope propio puesto desde el panel.
+    assert.equal(maxRedeemablePoints({...athlete, maxDiscountPerOrderCents: 5000, balance: 20000, orderSubTotalWithTax: 8139, orderTotalWithTax: 8639}), 5000);
+});
+
 test('el canje usa las mutaciones del servidor, refresca el carrito y solo aparece con sesión', async () => {
     assert.match(await read('features/loyalty/graphql.ts'), /redeemLoyaltyPoints\(points: \$points\)/);
     assert.match(await read('features/loyalty/graphql.ts'), /cancelLoyaltyPointsRedemption/);

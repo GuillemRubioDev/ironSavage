@@ -180,9 +180,12 @@ export default async function TermsPage() {
             <section>
                 <h2>11. Programa de puntos</h2>
                 <ul>
-                    <li>Los clientes con cuenta acumulan puntos por sus compras pagadas, según la equivalencia vigente
-                        que se muestra en <Link href="/mi-cuenta/puntos">Mi cuenta &gt; Mis puntos</Link>, donde también
-                        puedes consultar tu saldo y tus movimientos.</li>
+                    <li>Los clientes con cuenta acumulan puntos por lo que pagan en productos en sus compras pagadas
+                        (los gastos de envío no generan puntos), según la equivalencia vigente que se muestra en{' '}
+                        <Link href="/mi-cuenta/puntos">Mi cuenta &gt; Mis puntos</Link>, donde también puedes consultar tu
+                        saldo y tus movimientos.</li>
+                    <li>Los puntos se canjean en el carrito, con el mínimo y el máximo por pedido que se indican al
+                        canjearlos, y no se pueden usar para pagar los gastos de envío. Los puntos no caducan.</li>
                     <li>Los puntos pueden canjearse por descuentos en compras futuras. No tienen valor monetario, no son
                         canjeables por dinero y no se pueden transferir a otra cuenta.</li>
                     <li>Si un pedido se cancela, se restan los puntos obtenidos con él y se devuelven los que se canjearon
@@ -198,9 +201,13 @@ export default async function TermsPage() {
                 <ul>
                     <li>Algunos deportistas colaboradores (&quot;atletas&quot;) disponen de un código promocional
                         personal. Al usarlo en tu compra obtienes el descuento que se indica en cada caso.</li>
-                    <li>El atleta obtiene puntos cuando otros clientes compran con su código. No los obtiene por sus
-                        propias compras. Si el pedido se cancela o se reembolsa, esos puntos se retiran total o
-                        proporcionalmente.</li>
+                    <li>El atleta obtiene puntos cuando otros clientes compran con su código, calculados sobre lo que el
+                        cliente paga en productos (con su descuento aplicado y sin los gastos de envío), con las condiciones
+                        acordadas para cada código. No los obtiene por sus propias compras ni puede usar su propio código.
+                        Si el pedido se cancela o se reembolsa, esos puntos se retiran total o proporcionalmente.</li>
+                    <li>La recompensa del atleta consiste únicamente en puntos para comprar productos de la tienda; nunca
+                        se paga en dinero. El atleta puede usarlos sin el máximo por pedido de los demás clientes, salvo que
+                        se haya acordado otro, pero no para pagar los gastos de envío.</li>
                     <li>El atleta no recibe tus datos de identificación ni de contacto: de cada compra hecha con su código
                         solo ve la fecha, la referencia del pedido, el importe y los puntos que ha generado.</li>
                     <li>Los atletas que difundan su código deben identificar esa comunicación como publicidad (por

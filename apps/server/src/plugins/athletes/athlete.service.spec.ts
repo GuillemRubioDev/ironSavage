@@ -64,8 +64,9 @@ function createService(existingPromotions: Array<{ id: string; couponCode: strin
     });
     const registerEarnPolicy = mock.fn();
     const customerService = { create: mock.fn(async (_ctx: unknown, input: any) => ({ id: 'new-cust', ...input })) };
-    const service = new AthleteService(connection, customerService, { createPromotion, updatePromotion, softDeletePromotion }, { registerEarnPolicy });
-    return { service, db, promotions, createPromotion, updatePromotion, softDeletePromotion, registerEarnPolicy, customerService };
+    const registerRedeemPolicy = mock.fn();
+    const service = new AthleteService(connection, customerService, { createPromotion, updatePromotion, softDeletePromotion }, { registerEarnPolicy, registerRedeemPolicy });
+    return { service, db, promotions, createPromotion, updatePromotion, softDeletePromotion, registerEarnPolicy, registerRedeemPolicy, customerService };
 }
 
 function lastUpdate(fn: any) {
@@ -199,6 +200,25 @@ test('regular points policy: active athletes are excluded, disabled athletes and
 
     await service.update(ctx, athlete.id, { enabled: false });
     assert.equal(await policy.canEarnForOrder(ctx, { customerId: 'pedro' }), true, 'disabled athlete earns like a customer');
+});
+
+test('redeem limit: active athletes have no fixed cap (products only) unless the admin sets one', async () => {
+    const { service, registerRedeemPolicy } = createService();
+    service.onApplicationBootstrap();
+    const policy = registerRedeemPolicy.mock.calls[0].arguments[0];
+    const { athlete } = (await service.create(ctx, { customerId: 'pedro' })) as any;
+
+    assert.deepEqual(await policy.getRedeemLimit(ctx, 'pedro'), { maxDiscountPerOrderCents: null, productsOnly: true });
+    assert.equal(await policy.getRedeemLimit(ctx, 'ana'), undefined, 'normal customer keeps the general limit');
+
+    await service.update(ctx, athlete.id, { maxRedeemPerOrder: 5000 });
+    assert.deepEqual(await policy.getRedeemLimit(ctx, 'pedro'), { maxDiscountPerOrderCents: 5000, productsOnly: true });
+
+    const invalid = await service.update(ctx, athlete.id, { maxRedeemPerOrder: -1 });
+    assert.equal(invalid.success, false);
+
+    await service.update(ctx, athlete.id, { enabled: false });
+    assert.equal(await policy.getRedeemLimit(ctx, 'pedro'), undefined, 'disabled athlete redeems like a customer');
 });
 
 test('deleting the customer removes the athlete role and kills its codes', async () => {

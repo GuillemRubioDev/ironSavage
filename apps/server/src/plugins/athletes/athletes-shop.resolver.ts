@@ -28,6 +28,7 @@ export class AthletesShopResolver {
         const stats = await this.athleteRewardService.getStats(ctx, athlete.id);
         return {
             enabled: athlete.enabled,
+            maxRedeemPerOrder: athlete.maxRedeemPerOrder ?? null,
             codes: athlete.codes.map(code => ({
                 code: code.code,
                 enabled: code.enabled && athlete.enabled,
@@ -57,9 +58,15 @@ export class AthletesShopResolver {
                 orderCode: reward.orderCode,
                 baseAmount: reward.baseAmount,
                 currencyCode: reward.currencyCode,
+                rewardType: reward.rewardType,
+                rewardValue: reward.rewardValue,
                 points: reward.points,
                 revertedPoints: reward.revertedPoints,
                 status: reward.status,
+                // Solo motivo, fecha y puntos: la nota interna del administrador no se enseña.
+                reversals: (reward.reversals ?? [])
+                    .map(reversal => ({ createdAt: reversal.createdAt, reason: reversal.reason, points: reversal.points }))
+                    .sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime()),
             })),
         };
     }

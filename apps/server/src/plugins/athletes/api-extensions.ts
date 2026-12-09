@@ -40,6 +40,8 @@ export const shopApiExtensions = gql`
 
     type MyAthleteProfile {
         enabled: Boolean!
+        "Maximum discount (cents) per order when paying with points. Null = no cap (up to the products total)."
+        maxRedeemPerOrder: Int
         codes: [MyAthleteCode!]!
         totalRewardPoints: Int!
         revertedRewardPoints: Int!
@@ -55,9 +57,21 @@ export const shopApiExtensions = gql`
         orderCode: String!
         baseAmount: Money!
         currencyCode: CurrencyCode!
+        "The terms in force when the reward was granted (later changes to the code don't alter it)."
+        rewardType: AthleteRewardType!
+        rewardValue: Float!
         points: Int!
         revertedPoints: Int!
         status: AthleteRewardStatus!
+        reversals: [MyAthleteRewardReversal!]!
+    }
+
+    "Why and when part of a reward was taken back."
+    type MyAthleteRewardReversal {
+        createdAt: DateTime!
+        "ORDER_CANCELLED, REFUND or MANUAL."
+        reason: String!
+        points: Int!
     }
 
     type MyAthleteRewardList {
@@ -105,6 +119,8 @@ export const adminApiExtensions = gql`
         customer: Customer!
         enabled: Boolean!
         notes: String
+        "Maximum discount (cents) the athlete can pay with points per order. Null = no cap (up to the products total)."
+        maxRedeemPerOrder: Int
         codes: [AthleteCode!]!
         stats: AthleteStats!
     }
@@ -209,6 +225,8 @@ export const adminApiExtensions = gql`
     input UpdateAthleteInput {
         enabled: Boolean
         notes: String
+        "Cents; null removes the cap."
+        maxRedeemPerOrder: Int
     }
 
     extend type Query {
