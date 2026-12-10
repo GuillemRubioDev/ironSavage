@@ -5,6 +5,7 @@ import { setLoyaltyConfig } from './loyalty-config';
 import { LoyaltyAccount } from './loyalty-account.entity';
 import { LoyaltyAdminResolver } from './loyalty-admin.resolver';
 import { LoyaltyEventSubscriber } from './loyalty-event-subscriber';
+import { LoyaltyOrderInterceptor } from './loyalty-order-interceptor';
 import { LoyaltyShopResolver } from './loyalty-shop.resolver';
 import { LoyaltyTransaction } from './loyalty-transaction.entity';
 import { LoyaltyService } from './loyalty.service';
@@ -22,7 +23,8 @@ import type { LoyaltyPluginOptions } from './types';
  *   movimientos es la fuente de verdad y `LoyaltyAccount.balance` es su caché.
  * - Los puntos solo se ganan cuando el pedido llega a PaymentSettled (un índice
  *   único en la base de datos lo hace idempotente aunque haya eventos duplicados).
- * - El canje es siempre una acción deliberada del cliente, nunca automática.
+ * - El canje es siempre una acción deliberada del cliente, nunca automática. Si
+ *   después cambian los productos del carrito, se anula y los puntos vuelven al saldo.
  * - El saldo nunca puede ser negativo (lo impone un UPDATE condicional atómico).
  * - Un reembolso revierte una parte proporcional, con tope, de los puntos ganados
  *   con ese pedido.
@@ -41,6 +43,15 @@ import type { LoyaltyPluginOptions } from './types';
     // (AthletesPlugin) escriban en este mismo libro en vez de duplicarlo.
     exports: [LoyaltyService],
     entities: [LoyaltyAccount, LoyaltyTransaction],
+    // Si cambian los productos del carrito, el canje se anula y los puntos vuelven
+    // al saldo (ver loyalty-order-interceptor.ts).
+    configuration: config => {
+        config.orderOptions.orderInterceptors = [
+            ...(config.orderOptions.orderInterceptors ?? []),
+            new LoyaltyOrderInterceptor(),
+        ];
+        return config;
+    },
     shopApiExtensions: {
         schema: shopApiExtensions,
         resolvers: [LoyaltyShopResolver],
