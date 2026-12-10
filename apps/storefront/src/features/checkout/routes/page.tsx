@@ -14,6 +14,7 @@ import {getAvailableCountriesCached} from '@/features/checkout/countries';
 import {Alert, AlertDescription} from '@/components/ui/alert';
 import {AlertCircle} from 'lucide-react';
 import {sanitizeRichText} from '@/platform/security/sanitize-html';
+import {getRedemptionData} from '@/features/loyalty/redemption-data';
 
 export async function generateMetadata(): Promise<Metadata> {
     const locale = await getRouteLocale();
@@ -38,13 +39,16 @@ export default async function CheckoutPage({searchParams}: PageProps<'/[locale]/
         return redirect({href: '/login?redirectTo=/checkout', locale});
     }
 
-    const [orderRes, addressesRes, countries, shippingMethodsRes, paymentMethodsRes] =
+    const [orderRes, addressesRes, countries, shippingMethodsRes, paymentMethodsRes, redemption] =
         await Promise.all([
             query(GetActiveOrderForCheckoutQuery, {}, {useAuthToken: true, currencyCode}),
             query(GetCustomerAddressesQuery, {}, {useAuthToken: true}),
             getAvailableCountriesCached(locale),
             query(GetEligibleShippingMethodsQuery, {}, {useAuthToken: true, currencyCode}),
             query(GetEligiblePaymentMethodsQuery, {}, {useAuthToken: true, currencyCode}),
+            // Canje de puntos también aquí: quien va directo al pago desde el panel del
+            // carrito no pasa por /carrito. Si falla, el pago sigue sin el canje.
+            getRedemptionData().catch(() => null),
         ]);
 
     const activeOrder = orderRes.data.activeOrder;
@@ -76,6 +80,7 @@ export default async function CheckoutPage({searchParams}: PageProps<'/[locale]/
             )}
             <CheckoutProvider
                 order={activeOrder}
+                redemption={redemption}
                 addresses={addresses}
                 countries={countries}
                 shippingMethods={shippingMethods}
