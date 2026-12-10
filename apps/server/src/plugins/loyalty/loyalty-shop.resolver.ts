@@ -115,6 +115,7 @@ export class LoyaltyShopResolver {
         if (!activeOrder) {
             return undefined;
         }
-        return this.orderService.findOne(ctx, activeOrder.id, ['surcharges']);
+        // Líneas y envío: el canje reparte el descuento entre sus tipos de IVA.
+        return this.orderService.findOne(ctx, activeOrder.id, ['surcharges', 'lines', 'shippingLines']);
     }
 }

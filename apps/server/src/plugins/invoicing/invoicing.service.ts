@@ -345,10 +345,10 @@ export class InvoicingService {
 
     /**
      * Una línea por OrderLine más una por ShippingLine, con los valores *prorrateados*
-     * de cada una: el «valor económico real» según la documentación de Vendure, que ya
-     * incluye los descuentos de línea y de pedido (incluido el recargo negativo de los
-     * puntos de fidelización). Así la suma de las líneas es exactamente
-     * `order.totalWithTax` sin necesitar una línea de «descuento» aparte.
+     * de cada una (incluyen los descuentos de línea y de pedido de las promociones), y
+     * una línea negativa por cada recargo: el canje de puntos llega como recargos
+     * negativos con IVA, uno por tipo, que reducen base y cuota. Así la suma de las
+     * líneas es exactamente `order.totalWithTax`.
      */
     private buildLineSnapshots(order: Order): { lines: InvoiceLineData[]; subtotal: number; tax: number; total: number } {
         const lines: InvoiceLineData[] = order.lines.map(line => ({
@@ -371,6 +371,20 @@ export class InvoicingService {
                 taxRate: shippingLine.taxRate,
                 taxAmount: shippingLine.discountedPriceWithTax - shippingLine.discountedPrice,
                 lineTotal: shippingLine.discountedPriceWithTax,
+            });
+        }
+
+        for (const surcharge of order.surcharges ?? []) {
+            lines.push({
+                productName: surcharge.sku === 'LOYALTY_POINTS_DISCOUNT'
+                    ? 'Descuento por puntos / Loyalty points discount'
+                    : surcharge.description,
+                sku: surcharge.sku,
+                quantity: 1,
+                unitPrice: surcharge.price,
+                taxRate: surcharge.taxRate,
+                taxAmount: surcharge.priceWithTax - surcharge.price,
+                lineTotal: surcharge.priceWithTax,
             });
         }
 

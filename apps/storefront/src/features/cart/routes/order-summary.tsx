@@ -5,6 +5,7 @@ import {Lock} from 'lucide-react';
 import {Price} from '@/features/pricing/price';
 import {getTranslations} from 'next-intl/server';
 import {FreeShippingBar} from '@/features/cart/free-shipping-bar';
+import {groupSurcharges, productsSubTotalWithTax} from '@/features/loyalty/redemption';
 import type {FreeShippingProgress} from '@/features/cart/free-shipping-progress';
 
 type ActiveOrder = {
@@ -70,7 +71,7 @@ export async function OrderSummary({activeOrder, redemptionSlot, freeShipping}: 
                 <div className="mb-5 space-y-2">
                     <div className="flex justify-between text-sm">
                         <span className="text-brand-muted">{t('subtotal')}</span>
-                        <span className="font-mono"><Price value={activeOrder.subTotalWithTax} currencyCode={activeOrder.currencyCode}/></span>
+                        <span className="font-mono"><Price value={productsSubTotalWithTax(activeOrder)} currencyCode={activeOrder.currencyCode}/></span>
                     </div>
                     {activeOrder.discounts?.map((discount, index) => (
                         <div key={index} className="flex justify-between text-sm font-medium text-primary-text">
@@ -78,7 +79,7 @@ export async function OrderSummary({activeOrder, redemptionSlot, freeShipping}: 
                             <span className="font-mono"><Price value={discount.amountWithTax} currencyCode={activeOrder.currencyCode}/></span>
                         </div>
                     ))}
-                    {activeOrder.surcharges?.map((surcharge) => (
+                    {groupSurcharges(activeOrder.surcharges).map((surcharge) => (
                         <div key={surcharge.id} className={`flex justify-between text-sm ${surcharge.priceWithTax < 0 ? 'font-medium text-primary-text' : ''}`}>
                             <span>{surcharge.sku === 'LOYALTY_POINTS_DISCOUNT' ? t('loyaltyDiscount') : surcharge.description}</span>
                             <span className="font-mono"><Price value={surcharge.priceWithTax} currencyCode={activeOrder.currencyCode}/></span>

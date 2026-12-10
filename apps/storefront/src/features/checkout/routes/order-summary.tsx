@@ -13,7 +13,7 @@ import { Price } from '@/features/pricing/price';
 import {useTranslations} from 'next-intl';
 import { useRouter } from '@/platform/i18n/navigation';
 import { PointsRedemption } from '@/features/loyalty/points-redemption';
-import { redemptionState } from '@/features/loyalty/redemption';
+import { groupSurcharges, productsSubTotalWithTax, redemptionState } from '@/features/loyalty/redemption';
 
 /**
  * Vendure devuelve una entrada de taxSummary por cada pareja (taxRate, taxCategory),
@@ -107,7 +107,7 @@ function OrderSummaryContent({ order, t }: { order: ReturnType<typeof useCheckou
         <div className="flex justify-between text-sm">
           <span className="text-brand-muted">{t('subtotal')}</span>
           <span>
-            <Price value={order.subTotalWithTax} currencyCode={order.currencyCode} />
+            <Price value={productsSubTotalWithTax(order)} currencyCode={order.currencyCode} />
           </span>
         </div>
 
@@ -125,7 +125,7 @@ function OrderSummaryContent({ order, t }: { order: ReturnType<typeof useCheckou
         )}
 
         {/* Recargos: el canje de puntos del carrito llega como uno negativo. */}
-        {order.surcharges?.map((surcharge) => (
+        {groupSurcharges(order.surcharges).map((surcharge) => (
           <div key={surcharge.id} className={`flex justify-between text-sm ${surcharge.priceWithTax < 0 ? 'font-medium text-primary-text' : ''}`}>
             <span>{surcharge.sku === 'LOYALTY_POINTS_DISCOUNT' ? t('loyaltyDiscount') : surcharge.description}</span>
             <span>

@@ -9,7 +9,7 @@ import {GetActiveOrderQuery} from '@/features/cart/graphql';
 import {getAuthToken} from '@/platform/vendure/auth-token';
 import {GetLoyaltyRedeemLimitQuery, GetMyLoyaltyQuery} from '@/features/loyalty/graphql';
 import {getLoyaltyProgramConfig} from '@/features/loyalty/program-config';
-import {maxRedeemablePoints} from '@/features/loyalty/redemption';
+import {redemptionState} from '@/features/loyalty/redemption';
 import {PointsRedemption} from '@/features/loyalty/points-redemption';
 import {getFreeShippingThreshold} from '@/features/cart/free-shipping';
 import {freeShippingProgress} from '@/features/cart/free-shipping-progress';
@@ -47,28 +47,24 @@ export async function Cart() {
         return <CartItems activeOrder={null}/>;
     }
 
-    // Canje ya aplicado: el servidor lo guarda como recargo negativo con este sku.
-    const appliedSurcharge = activeOrder.surcharges?.find(s => s.sku === 'LOYALTY_POINTS_DISCOUNT');
-    const applied = appliedSurcharge && config
-        ? {points: Math.round(-appliedSurcharge.priceWithTax / config.pointValueInCents), amount: appliedSurcharge.priceWithTax}
-        : null;
-    const maxPoints = loyaltyAccount && config ? maxRedeemablePoints({
+    // Canje ya aplicado (recargos negativos con sku LOYALTY_POINTS_DISCOUNT, uno por tipo
+    // de IVA), máximo canjeable y pedido pequeño: lo calcula redemptionState.
+    const state = loyaltyAccount && config ? redemptionState({
         balance: loyaltyAccount.balance,
+        minPoints: config.minRedeemablePoints,
         pointValueInCents: config.pointValueInCents,
-        maxDiscountPerOrderCents: limit ? limit.maxDiscountPerOrderCents : config.maxDiscountPerOrderCents,
-        orderTotalWithTax: activeOrder.totalWithTax,
+        maxDiscountPerOrderCents: limit ? limit.maxDiscountPerOrderCents ?? null : config.maxDiscountPerOrderCents,
         productsOnly: limit?.productsOnly ?? false,
-        orderSubTotalWithTax: activeOrder.subTotalWithTax,
-    }) : 0;
-    const redemption = loyaltyAccount && config ? (
+    }, activeOrder) : null;
+    const redemption = loyaltyAccount && config && state ? (
         <PointsRedemption
             balance={loyaltyAccount.balance}
             minPoints={config.minRedeemablePoints}
-            maxPoints={maxPoints}
-            orderTooSmall={loyaltyAccount.balance >= config.minRedeemablePoints && maxPoints < config.minRedeemablePoints}
+            maxPoints={state.maxPoints}
+            orderTooSmall={state.orderTooSmall}
             pointValueInCents={config.pointValueInCents}
             currencyCode={activeOrder.currencyCode}
-            applied={applied}
+            applied={state.applied}
         />
     ) : null;
 
