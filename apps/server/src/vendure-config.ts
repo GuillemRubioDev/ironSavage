@@ -33,6 +33,7 @@ import { WebpAssetPreviewStrategy } from './webp-asset-preview-strategy';
 import { CappedImageTransformStrategy } from './capped-image-transform-strategy';
 import { posixAssetStorageStrategyFactory } from './posix-asset-storage-strategy-factory';
 import { getAssetUrlPrefix, getCorsOrigin, runProductionSafetyChecks } from './production-safety';
+import { depthLimitRule } from './plugins/security/graphql-depth-limit';
 import { graphqlRateLimitMiddleware } from './plugins/security/graphql-rate-limit.middleware';
 import { redsysNotifyRateLimitMiddleware } from './plugins/security/redsys-rate-limit.middleware';
 import { getAppEnv, includeDummyPaymentHandler } from './app-environment';
@@ -66,6 +67,15 @@ export const config: VendureConfig = {
             adminApiDebug: true,
             shopApiDebug: true,
         } : {}),
+        // Sin introspección fuera de desarrollo: no se publica el esquema completo
+        // (todas las operaciones y campos) a quien lo pida. No rompe nada: el panel
+        // y los tipos de la tienda (gql.tada) se generan en compilación, no lo
+        // consultan en ejecución.
+        introspection: IS_DEV,
+        // Consultas de la Shop API con 15 niveles de anidación como mucho: la tienda
+        // no pasa de 8, y así una sola consulta no puede hacer trabajar a la base de
+        // datos sin límite (ver plugins/security/graphql-depth-limit.ts).
+        shopApiValidationRules: [depthLimitRule(15)],
         middleware: [
             // Límite de peticiones por mutación en las dos APIs. Los comentarios del
             // plugin de seguridad explican las reglas exactas y por qué se mira el

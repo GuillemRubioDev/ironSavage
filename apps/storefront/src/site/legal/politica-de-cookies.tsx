@@ -114,6 +114,15 @@ export default async function CookiePolicyPage() {
                     Al pagar con tarjeta se te redirige a la pasarela de Redsys, que puede usar sus propias cookies
                     técnicas en su dominio para procesar el pago de forma segura. Se rigen por la política de Redsys.
                 </p>
+                <h3>Mapa de la tienda (Google Maps)</h3>
+                <p>
+                    La página de contacto muestra la ubicación de nuestra tienda con Google Maps, un servicio de Google
+                    Ireland Limited. El mapa no se carga hasta que pulsas &quot;Mostrar mapa&quot;: hasta entonces la
+                    tienda no envía nada a Google. Si lo muestras, Google recibe tu dirección IP y puede instalar sus
+                    propias cookies en su dominio, que se rigen por la política de privacidad de Google
+                    (policies.google.com/privacy). Si no quieres que esto ocurra, no pulses el botón: puedes abrir la
+                    dirección en Google Maps con el enlace de la misma página o consultarla en el texto.
+                </p>
                 {GA_MEASUREMENT_ID ? (
                     <>
                         <h3>Google Analytics</h3>

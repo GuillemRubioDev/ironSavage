@@ -46,6 +46,9 @@ test('transiciones: cabecera quieta, panel de acceso quieto y formulario anclado
     assert.match(css, /scrollbar-gutter: stable/);
     for (const name of ['site-header', 'cookie-banner', 'auth-panel', 'auth-form']) assert.match(css, new RegExp(`view-transition-name: ${name}`));
     assert.match(await read('site/navigation/navbar.tsx'), /vt-site-header/);
+    // La cinta de avisos tiene grupo propio y se ve en vivo: no se congela al navegar.
+    assert.match(css, /view-transition-name: top-bar/);
+    assert.match(await read('site/navigation/top-bar.tsx'), /vt-top-bar/);
     const shell = await read('features/authentication/components/auth-shell.tsx');
     assert.match(shell, /vt-auth-panel[^"]*lg:sticky[^"]*lg:h-\[calc\(100vh-var\(--header-offset\)\)\]/);
     assert.match(shell, /vt-auth-form/);
