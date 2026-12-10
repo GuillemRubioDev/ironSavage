@@ -39,7 +39,11 @@ test('listados: "Ver X" cuenta visibles, título del selector con el producto, m
     const grid = await read('features/products/product-grid.tsx');
     assert.match(grid, /export async function visibleTotal/);
     const empty = grid.slice(grid.indexOf('if (!visibleItems.length)'), grid.indexOf('if (!visibleItems.length)') + 600);
-    assert.match(empty, /<ActiveFilters/);
+    // El estado vacío (NoResults) sigue dejando quitar los filtros, y además ayuda a
+    // buscar otra cosa: formulario de búsqueda, categorías y destacados.
+    assert.match(empty, /<NoResults/);
+    const noResults = await read('features/search/no-results.tsx');
+    for (const part of [/<ActiveFilters/, /name="q"/, /getTopCollections/, /<FeaturedProducts/]) assert.match(noResults, part);
 });
 
 test('ficha a prueba de fallos: sin configuración de puntos o sin variantes no se rompe', async () => {

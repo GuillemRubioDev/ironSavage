@@ -22,5 +22,19 @@
     "metaDescription": "Encuentra productos que coincidan con \"{query}\" en {siteName}",
     "metaCatalogDescription": "Busca en nuestro catálogo de productos en {siteName}",
     "home": "Inicio"
+  },
+  "NoResults": {
+    "title": "Ningún producto coincide",
+    "titleWithTerm": "Sin resultados para «{term}»",
+    "text": "Prueba a quitar algún filtro o busca otra cosa: seguro que encuentras lo que necesitas.",
+    "textWithTerm": "No hemos encontrado nada con esa búsqueda. Prueba otra palabra o explora las categorías.",
+    "searchLabel": "Buscar productos",
+    "searchPlaceholder": "Proteína, creatina, pre-entreno…",
+    "searchButton": "Buscar",
+    "tipSpelling": "Revisa cómo está escrito",
+    "tipGeneral": "Usa palabras más generales",
+    "tipFilters": "Quita algún filtro",
+    "browseCategories": "Explora por categoría",
+    "viewAll": "Ver todo el catálogo"
   }
 }
