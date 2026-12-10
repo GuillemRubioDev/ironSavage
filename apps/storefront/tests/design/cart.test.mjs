@@ -116,3 +116,35 @@ test('el canje se explica igual en el carrito y en el checkout, con texto traduc
         assert.ok((await json(`features/checkout/messages/${loc}.json`)).Checkout.loyaltyDiscount);
     }
 });
+
+// Canje también en el pago: quien va directo desde el panel lateral no pasa por /carrito.
+test('el estado del canje se calcula con el pedido (máximo, canje aplicado y pedido pequeño)', async () => {
+    const {redemptionState} = await load('features/loyalty/redemption.ts');
+    const athlete = {balance: 15000, minPoints: 100, pointValueInCents: 1, maxDiscountPerOrderCents: null, productsOnly: true};
+    // Atleta: todos los productos, nunca el envío.
+    assert.deepEqual(redemptionState(athlete, {totalWithTax: 8639, subTotalWithTax: 8139, surcharges: []}),
+        {applied: null, maxPoints: 8139, orderTooSmall: false});
+    // Cliente normal: tope general de 20 €.
+    const customer = {...athlete, balance: 2500, maxDiscountPerOrderCents: 2000, productsOnly: false};
+    assert.equal(redemptionState(customer, {totalWithTax: 8639, subTotalWithTax: 8139}).maxPoints, 2000);
+    // Canje ya aplicado: se lee del recargo negativo del servidor.
+    const withSurcharge = {totalWithTax: 6639, subTotalWithTax: 8139, surcharges: [{sku: 'LOYALTY_POINTS_DISCOUNT', priceWithTax: -2000}]};
+    assert.deepEqual(redemptionState(customer, withSurcharge).applied, {points: 2000, amount: -2000});
+    // Saldo suficiente pero pedido de menos de 1 €.
+    assert.equal(redemptionState(customer, {totalWithTax: 50, subTotalWithTax: 50}).orderTooSmall, true);
+});
+
+test('el resumen del pago incluye el canje de puntos y relee el pedido al cambiarlo', async () => {
+    const page = await read('features/checkout/routes/page.tsx');
+    assert.match(page, /getRedemptionData\(\)/);
+    assert.match(page, /redemption=\{redemption\}/);
+    assert.match(await read('features/checkout/routes/checkout-provider.tsx'), /redemption: RedemptionData \| null/);
+    const summary = await read('features/checkout/routes/order-summary.tsx');
+    assert.match(summary, /<PointsRedemption/);
+    assert.match(summary, /redemptionState\(redemption, order\)/);
+    assert.match(summary, /onChanged=\{\(\) => router\.refresh\(\)\}/);
+    // El resumen se pinta dos veces (móvil y escritorio): el campo no puede tener un id fijo.
+    const ui = await read('features/loyalty/points-redemption.tsx');
+    assert.match(ui, /useId\(\)/);
+    assert.doesNotMatch(ui, /id="redeem-points"/);
+});

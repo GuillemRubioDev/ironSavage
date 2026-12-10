@@ -11,6 +11,9 @@ import { OrderLine } from './types';
 import { useCheckout } from './checkout-provider';
 import { Price } from '@/features/pricing/price';
 import {useTranslations} from 'next-intl';
+import { useRouter } from '@/platform/i18n/navigation';
+import { PointsRedemption } from '@/features/loyalty/points-redemption';
+import { redemptionState } from '@/features/loyalty/redemption';
 
 /**
  * Vendure devuelve una entrada de taxSummary por cada pareja (taxRate, taxCategory),
@@ -24,6 +27,29 @@ function combineTaxByRate(taxSummary: ReturnType<typeof useCheckout>['order']['t
     byRate.set(tax.taxRate, (byRate.get(tax.taxRate) ?? 0) + tax.taxTotal);
   }
   return [...byRate.entries()].map(([taxRate, taxTotal]) => ({ taxRate, taxTotal }));
+}
+
+/** Canje de puntos en el resumen del pago (el mismo bloque que en el carrito). */
+function CheckoutRedemption() {
+  const { order, redemption } = useCheckout();
+  const router = useRouter();
+  if (!redemption) return null;
+  const { applied, maxPoints, orderTooSmall } = redemptionState(redemption, order);
+  return (
+    <PointsRedemption
+      // El máximo cambia al elegir el envío: se reinicia el campo con el nuevo valor.
+      key={maxPoints}
+      balance={redemption.balance}
+      minPoints={redemption.minPoints}
+      maxPoints={maxPoints}
+      orderTooSmall={orderTooSmall}
+      pointValueInCents={redemption.pointValueInCents}
+      currencyCode={order.currencyCode}
+      applied={applied}
+      // Relee el pedido del servidor para que el total y el pago usen el importe nuevo.
+      onChanged={() => router.refresh()}
+    />
+  );
 }
 
 function OrderSummaryContent({ order, t }: { order: ReturnType<typeof useCheckout>['order']; t: ReturnType<typeof useTranslations<'Checkout'>> }) {
@@ -124,6 +150,8 @@ function OrderSummaryContent({ order, t }: { order: ReturnType<typeof useCheckou
           </span>
         </div>
       </div>
+
+      <CheckoutRedemption />
 
       <Separator className="bg-brand-line" />
 

@@ -44,3 +44,42 @@ export function redemptionErrorReason(message: string): string {
 
 /** Recargo con el que el servidor aplica un canje de puntos al pedido. */
 export const LOYALTY_SURCHARGE_SKU = 'LOYALTY_POINTS_DISCOUNT';
+
+/** Lo que necesita el bloque de canje del pago: saldo, reglas del programa y límite del cliente. */
+export interface RedemptionData {
+    balance: number;
+    minPoints: number;
+    pointValueInCents: number;
+    /** null = sin tope fijo (atletas). */
+    maxDiscountPerOrderCents: number | null;
+    productsOnly: boolean;
+}
+
+/**
+ * Estado del canje para un pedido: máximo canjeable, canje ya aplicado (el recargo
+ * negativo del servidor) y si el saldo llega al mínimo pero el pedido es pequeño.
+ * Se recalcula con cada versión del pedido (p. ej. al elegir el envío en el pago).
+ */
+export function redemptionState(data: RedemptionData, order: {
+    totalWithTax: number;
+    subTotalWithTax: number;
+    surcharges?: ReadonlyArray<{sku?: string | null; priceWithTax: number}> | null;
+}) {
+    const surcharge = order.surcharges?.find(s => s.sku === LOYALTY_SURCHARGE_SKU);
+    const applied = surcharge && data.pointValueInCents > 0
+        ? {points: Math.round(-surcharge.priceWithTax / data.pointValueInCents), amount: surcharge.priceWithTax}
+        : null;
+    const maxPoints = maxRedeemablePoints({
+        balance: data.balance,
+        pointValueInCents: data.pointValueInCents,
+        maxDiscountPerOrderCents: data.maxDiscountPerOrderCents,
+        orderTotalWithTax: order.totalWithTax,
+        productsOnly: data.productsOnly,
+        orderSubTotalWithTax: order.subTotalWithTax,
+    });
+    return {
+        applied,
+        maxPoints,
+        orderTooSmall: data.balance >= data.minPoints && maxPoints < data.minPoints,
+    };
+}
