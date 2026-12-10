@@ -29,7 +29,8 @@
     "version": "Version {version}",
     "shop": "Shop",
     "help": "Help",
-    "paymentMethods": "Accepted payment methods"
+    "paymentMethods": "Accepted payment methods",
+    "contact": "Contact"
   },
   "ErrorPage": {
     "title": "Something went wrong",
@@ -46,5 +47,23 @@
     "newVersionManual": "A new version of the shop is available.",
     "refresh": "Update",
     "updated": "Shop updated to the latest version"
+  },
+  "Contact": {
+    "title": "Contact",
+    "intro": "Questions about an order, a product or your points? Write to us or call us and we'll help.",
+    "email": "Email",
+    "emailHint": "Include your order number if it's about a purchase.",
+    "phone": "Phone",
+    "responseTime": "Response time",
+    "responseTimeText": "We reply within 24–48 business hours.",
+    "beforeWriting": "You might find the answer here:",
+    "linkOrders": "My order status",
+    "linkShipping": "Shipping and returns",
+    "linkPoints": "My Iron Rewards points",
+    "storeTitle": "Our store",
+    "openInMaps": "Open in Google Maps",
+    "mapTitle": "Map of {name}",
+    "loadMap": "Show map",
+    "mapNotice": "The map is provided by Google Maps: when shown, Google will receive your IP address and may use cookies."
   }
 }
