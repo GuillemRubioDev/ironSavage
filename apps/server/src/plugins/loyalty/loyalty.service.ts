@@ -5,6 +5,7 @@ import { loggerCtx, LoyaltyTransactionType } from './constants';
 import { getLoyaltyConfig } from './loyalty-config';
 import { LoyaltyAccount } from './loyalty-account.entity';
 import { LoyaltyTransaction } from './loyalty-transaction.entity';
+import { splitDiscountByTaxRate } from './discount-tax-split';
 import type { LoyaltyEarnPolicy, LoyaltyRedeemLimit, LoyaltyRedeemPolicy } from './types';
 
 /** Sku que marca el recargo (Surcharge) de un canje de puntos activo, para encontrarlo después y anularlo o quitarlo. */
@@ -178,11 +179,17 @@ export class LoyaltyService {
             if (!result.success) {
                 return { success: false, reason: 'INSUFFICIENT_BALANCE' };
             }
-            await this.orderService.addSurchargeToOrder(txCtx, order.id, {
-                description: `Descuento por puntos de fidelización (${points} pts)`,
-                listPrice: -discountCents,
-                sku: LOYALTY_SURCHARGE_SKU,
-            });
+            // Un recargo negativo con IVA incluido por cada tipo de IVA del pedido, para
+            // que el descuento reduzca la base y la cuota (ver discount-tax-split.ts).
+            for (const portion of splitDiscountByTaxRate(discountCents, order)) {
+                await this.orderService.addSurchargeToOrder(txCtx, order.id, {
+                    description: `Descuento por puntos de fidelización (${points} pts)`,
+                    listPrice: -portion.amountWithTax,
+                    listPriceIncludesTax: true,
+                    taxLines: [{ description: 'IVA', taxRate: portion.taxRate }],
+                    sku: LOYALTY_SURCHARGE_SKU,
+                });
+            }
             Logger.info(`Redeemed ${points} loyalty points on order ${order.code}`, loggerCtx);
             return { success: true, discountCents, balance: result.balance };
         });

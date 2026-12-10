@@ -164,6 +164,12 @@ export const GetOrderDetailQuery = graphql(`
                 description
                 amountWithTax
             }
+            surcharges {
+                id
+                sku
+                description
+                priceWithTax
+            }
         }
     }
 `);

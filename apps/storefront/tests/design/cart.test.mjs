@@ -54,7 +54,7 @@ test('el canje usa las mutaciones del servidor, refresca el carrito y solo apare
     const cart = await read('features/cart/routes/cart.tsx');
     assert.match(cart, /loyaltyAccount/);
     assert.match(cart, /redemptionSlot=\{/);
-    assert.match(cart, /sku === 'LOYALTY_POINTS_DISCOUNT'/);
+    assert.match(cart, /redemptionState\(/);
     const ui = await read('features/loyalty/points-redemption.tsx');
     assert.match(ui, /maxPoints < minPoints/);
     for (const loc of ['es', 'en']) {
@@ -147,4 +147,25 @@ test('el resumen del pago incluye el canje de puntos y relee el pedido al cambia
     const ui = await read('features/loyalty/points-redemption.tsx');
     assert.match(ui, /useId\(\)/);
     assert.doesNotMatch(ui, /id="redeem-points"/);
+});
+
+// El canje llega como un recargo negativo con IVA por cada tipo de IVA del pedido, y
+// Vendure lo resta dentro de subTotalWithTax.
+test('varios recargos de canje se muestran como una sola fila y el subtotal es el de los productos', async () => {
+    const {groupSurcharges, productsSubTotalWithTax, redemptionState} = await load('features/loyalty/redemption.ts');
+    const surcharges = [
+        {id: '1', sku: 'LOYALTY_POINTS_DISCOUNT', description: 'pts', priceWithTax: -1200},
+        {id: '2', sku: 'LOYALTY_POINTS_DISCOUNT', description: 'pts', priceWithTax: -800},
+        {id: '3', sku: 'OTRO', description: 'Otro', priceWithTax: 300},
+    ];
+    assert.deepEqual(groupSurcharges(surcharges).map(s => [s.id, s.priceWithTax]), [['1', -2000], ['3', 300]]);
+    assert.deepEqual(groupSurcharges(null), []);
+    assert.equal(productsSubTotalWithTax({subTotalWithTax: 0, surcharges: [{priceWithTax: -8139}]}), 8139);
+    const data = {balance: 5000, minPoints: 100, pointValueInCents: 1, maxDiscountPerOrderCents: 2000, productsOnly: false};
+    assert.deepEqual(redemptionState(data, {totalWithTax: 8000, subTotalWithTax: 8000, surcharges}).applied, {points: 2000, amount: -2000});
+    for (const f of ['features/cart/routes/order-summary.tsx', 'features/checkout/routes/order-summary.tsx', 'features/account/routes/orders/[code]/order-detail.tsx']) {
+        const src = await read(f);
+        assert.match(src, /productsSubTotalWithTax\(/, f);
+        assert.match(src, /groupSurcharges\(/, f);
+    }
 });

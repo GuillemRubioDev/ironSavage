@@ -197,6 +197,24 @@ test('redeeming points applies a discount surcharge and debits the ledger', asyn
     assert.equal(surcharges[0].listPrice, -100);
 });
 
+test('el canje lleva el IVA de los productos: un recargo con IVA incluido por cada tipo', async () => {
+    const { service, surcharges } = createService();
+    await service.earnForOrder({}, { id: '40', code: 'ORDER040', customerId: 'cust-40', totalWithTax: 300000 });
+    const checkoutOrder = {
+        id: '41', code: 'ORDER041', customerId: 'cust-40', totalWithTax: 10500, subTotalWithTax: 10000, surcharges: [],
+        lines: [{ taxRate: 10, proratedLinePriceWithTax: 6000 }, { taxRate: 21, proratedLinePriceWithTax: 4000 }],
+        shippingLines: [{ taxRate: 21, discountedPriceWithTax: 500 }],
+    };
+
+    const result = await service.redeemPoints({}, checkoutOrder, 1000);
+
+    assert.equal(result.success, true);
+    assert.deepEqual(
+        surcharges.map(s => [s.listPrice, s.listPriceIncludesTax, s.taxLines[0].taxRate, s.sku]),
+        [[-600, true, 10, 'LOYALTY_POINTS_DISCOUNT'], [-400, true, 21, 'LOYALTY_POINTS_DISCOUNT']],
+    );
+});
+
 test('redeeming more points than the balance is rejected, with no side effects', async () => {
     const { service, db, surcharges, orderServiceMock } = createService();
     const earnOrder = { id: '5', code: 'ORDER005', customerId: 'cust-4', totalWithTax: 10000 }; // 100 puntos
