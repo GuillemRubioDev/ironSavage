@@ -82,9 +82,9 @@ jobs:
       NEXT_PUBLIC_SITE_NAME: CI
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
           node-version: ${{ env.NODE_VERSION }}
           # Cachea ~/.npm según package-lock.json, NO node_modules (el cache: npm de
