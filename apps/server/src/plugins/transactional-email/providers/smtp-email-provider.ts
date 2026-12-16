@@ -13,7 +13,10 @@ import type { EmailConfig, EmailMessage, EmailProvider, EmailSendResult } from '
 export class SmtpEmailProvider implements EmailProvider {
     private transporter: Transporter;
 
-    constructor(smtp: NonNullable<EmailConfig['smtp']>) {
+    constructor(
+        smtp: NonNullable<EmailConfig['smtp']>,
+        private fromAddress: string,
+    ) {
         this.transporter = nodemailer.createTransport({
             host: smtp.host,
             port: smtp.port,
@@ -25,6 +28,7 @@ export class SmtpEmailProvider implements EmailProvider {
     async send(message: EmailMessage): Promise<EmailSendResult> {
         try {
             await this.transporter.sendMail({
+                from: this.fromAddress,
                 to: message.to,
                 subject: message.subject,
                 html: message.html,
