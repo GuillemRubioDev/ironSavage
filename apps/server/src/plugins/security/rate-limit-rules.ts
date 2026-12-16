@@ -65,14 +65,20 @@ export const RATE_LIMIT_RULES: RateLimitRule[] = [
     },
 ];
 
-/** Devuelve el primer valor de variable encontrado entre `names`, convertido a un texto corto y seguro, o undefined. */
+/**
+ * Devuelve el primer valor de variable encontrado entre `names`, convertido a un texto
+ * corto y seguro, o undefined. Mira también dentro de `input`, donde va el correo en
+ * registerCustomerAccount. En minúsculas, para que cambiarlas no se salte el límite.
+ */
 export function extractIdentifier(variables: unknown, names: string[]): string | undefined {
     if (!variables || typeof variables !== 'object') return undefined;
+    const { input } = variables as { input?: unknown };
+    const sources = [variables, input].filter(source => !!source && typeof source === 'object') as Array<Record<string, unknown>>;
     for (const name of names) {
-        const value = (variables as Record<string, unknown>)[name];
-        if (typeof value === 'string' && value.length > 0) {
+        const value = sources.map(source => source[name]).find(candidate => typeof candidate === 'string' && candidate.length > 0);
+        if (typeof value === 'string') {
             // Se limita la longitud por precaución: se usa en una clave de límite y en un campo del log, nunca se ejecuta ni se interpreta.
-            return value.slice(0, 200);
+            return value.trim().toLowerCase().slice(0, 200);
         }
     }
     return undefined;

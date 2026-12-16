@@ -2,7 +2,23 @@ import nodemailer, { Transporter } from 'nodemailer';
 import { Logger } from '@vendure/core';
 
 import { loggerCtx } from '../constants';
+import { LOGO_DATA_URI } from '../templates/logo-asset';
 import type { EmailConfig, EmailMessage, EmailProvider, EmailSendResult } from '../types';
+
+const LOGO_CID = 'logo@iron-savage';
+
+/**
+ * El logo de la plantilla es una data URI y Gmail (entre otros) no las muestra: al
+ * enviar se sustituye por una imagen adjunta en el propio email y referenciada por
+ * `cid`, que sí se ve y no depende de ninguna URL pública.
+ */
+const LOGO_ATTACHMENT = {
+    filename: 'logo.png',
+    content: Buffer.from(LOGO_DATA_URI.slice(LOGO_DATA_URI.indexOf(',') + 1), 'base64'),
+    contentType: 'image/png',
+    contentDisposition: 'inline' as const,
+    cid: LOGO_CID,
+};
 
 /**
  * Envío real por SMTP. Genérico a propósito (sin SDK de ningún proveedor) para que
@@ -27,18 +43,20 @@ export class SmtpEmailProvider implements EmailProvider {
 
     async send(message: EmailMessage): Promise<EmailSendResult> {
         try {
+            const hasLogo = message.html.includes(LOGO_DATA_URI);
+            const attachments = (message.attachments ?? []).map(a => ({
+                filename: a.filename,
+                content: a.content,
+                contentType: a.contentType,
+            }));
             await this.transporter.sendMail({
                 from: this.fromAddress,
                 to: message.to,
                 subject: message.subject,
-                html: message.html,
+                html: message.html.replace(LOGO_DATA_URI, `cid:${LOGO_CID}`),
                 text: message.text,
                 replyTo: message.replyTo,
-                attachments: message.attachments?.map(a => ({
-                    filename: a.filename,
-                    content: a.content,
-                    contentType: a.contentType,
-                })),
+                attachments: hasLogo ? [...attachments, LOGO_ATTACHMENT] : attachments,
             });
             return { success: true };
         } catch (err) {
