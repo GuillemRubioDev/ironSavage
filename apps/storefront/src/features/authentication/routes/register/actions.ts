@@ -2,6 +2,7 @@
 
 import {mutate, VendureHttpError} from '@/platform/vendure/api';
 import {RegisterCustomerAccountMutation} from '@/features/authentication/graphql';
+import {getActiveCustomer} from '@/features/account/customer';
 import {redirect} from '@/platform/i18n/navigation';
 import {getLocale, getTranslations} from 'next-intl/server';
 import {serverErrorMessage} from '@/platform/vendure/server-error-message';
@@ -27,7 +28,10 @@ export async function registerAction(prevState: { error?: string } | undefined, 
     if (termsAccepted !== 'true') {
         return {error: t('termsRequired')};
     }
-
+    // La página ya echa a quien tiene sesión; esto cubre la sesión abierta después, en otra pestaña.
+    if (await getActiveCustomer()) {
+        redirect({href: '/mi-cuenta', locale: await getLocale()});
+    }
 
     let result;
     try {

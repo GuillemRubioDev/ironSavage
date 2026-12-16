@@ -6,6 +6,7 @@ import { RegistrationForm } from "./registration-form";
 import { Card, CardContent, CardFooter } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import {AuthShell} from "@/features/authentication/components/auth-shell";
+import {RedirectSignedIn} from "@/features/authentication/components/redirect-signed-in";
 
 export async function generateMetadata(): Promise<Metadata> {
     const locale = await getRouteLocale();
@@ -62,6 +63,9 @@ export default async function RegisterPage() {
 
     return (
         <AuthShell tab="register" title={t('createAccount')} subtitle={t('signUpMessage')} panelText={t('joinUs')}>
+            <Suspense fallback={null}>
+                <RedirectSignedIn />
+            </Suspense>
             <Suspense fallback={<RegistrationFormSkeleton />}>
                 <RegistrationForm />
             </Suspense>

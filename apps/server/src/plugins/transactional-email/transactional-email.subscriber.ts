@@ -13,6 +13,7 @@ import {
     PasswordResetEvent,
     TransactionalConnection,
 } from '@vendure/core';
+import { AlreadyRegisteredEvent } from '../customer-accounts/already-registered.event';
 import { userHasPassword } from '../customer-accounts/user-has-password';
 import { InvoiceGeneratedEvent, InvoiceResendRequestedEvent } from '../invoicing/invoicing.plugin';
 
@@ -46,6 +47,7 @@ export class TransactionalEmailSubscriber implements OnApplicationBootstrap {
 
     onApplicationBootstrap(): void {
         this.eventBus.ofType(AccountRegistrationEvent).subscribe(event => this.guard('email-verification', () => this.onAccountRegistration(event)));
+        this.eventBus.ofType(AlreadyRegisteredEvent).subscribe(event => this.guard('already-registered', () => this.onAlreadyRegistered(event)));
         this.eventBus.ofType(AccountVerifiedEvent).subscribe(event => this.guard('registration-confirmation', () => this.onAccountVerified(event)));
         this.eventBus.ofType(PasswordResetEvent).subscribe(event => this.guard('password-reset', () => this.onPasswordReset(event)));
         this.eventBus.ofType(OrderStateTransitionEvent).subscribe(event => this.guard('order-transition', () => this.onOrderStateTransition(event)));
@@ -79,6 +81,17 @@ export class TransactionalEmailSubscriber implements OnApplicationBootstrap {
                 // Las cuentas creadas sin contraseña la eligen desde este mismo enlace.
                 needsPassword: !(await userHasPassword(this.connection, event.ctx, event.user.id)),
             },
+        };
+        await this.emailService.sendTemplate(event.ctx, job);
+    }
+
+    private async onAlreadyRegistered(event: AlreadyRegisteredEvent): Promise<void> {
+        // El nombre sale de la cuenta, no del formulario: cualquiera puede escribir ahí lo que quiera.
+        const customer = await this.customerService.findOneByUserId(event.ctx, event.user.id);
+        const job: EmailJob = {
+            type: 'already-registered',
+            to: event.user.identifier,
+            data: { customerName: customer?.firstName || event.user.identifier },
         };
         await this.emailService.sendTemplate(event.ctx, job);
     }

@@ -75,6 +75,8 @@ export type EmailJob =
           /** needsPassword: la cuenta se creó sin contraseña (p. ej. por un administrador) y el enlace sirve también para elegirla. */
           data: { customerName: string; verificationUrl: string; needsPassword?: boolean };
       }
+    /** Se ha intentado registrar un correo que ya tiene cuenta verificada. */
+    | { type: 'already-registered'; to: string; data: { customerName: string } }
     | { type: 'order-received'; to: string; orderId: string; data: { order: OrderSummaryData } }
     | { type: 'payment-confirmed'; to: string; orderId: string; data: { order: OrderSummaryData } }
     | { type: 'order-cancelled'; to: string; orderId: string; data: { order: OrderSummaryData } }

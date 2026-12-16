@@ -1,5 +1,6 @@
 import type { EmailConfig, EmailJob, RenderedEmail } from '../types';
 import { renderRegistrationConfirmation } from './registration-confirmation';
+import { renderAlreadyRegistered } from './already-registered';
 import { renderEmailVerification } from './email-verification';
 import { renderOrderReceived } from './order-received';
 import { renderPaymentConfirmed } from './payment-confirmed';
@@ -16,6 +17,8 @@ export function renderEmailJob(config: EmailConfig, job: EmailJob): RenderedEmai
             return renderRegistrationConfirmation(config, job.data);
         case 'email-verification':
             return renderEmailVerification(config, job.data);
+        case 'already-registered':
+            return renderAlreadyRegistered(config, job.data);
         case 'order-received':
             return renderOrderReceived(config, job.data);
         case 'payment-confirmed':

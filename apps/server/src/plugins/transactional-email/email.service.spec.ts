@@ -176,3 +176,24 @@ test('DevEmailProvider never delivers a real email — it writes the rendered HT
         await fs.rm(outputDir, { recursive: true, force: true });
     }
 });
+
+test('already-registered email offers both signing in and recovering the password', async () => {
+    const sends: any[] = [];
+    const { service } = createService({
+        send: async (msg: any) => {
+            sends.push(msg);
+            return { success: true };
+        },
+    });
+
+    const result = await service.sendTemplate(FAKE_CTX, {
+        type: 'already-registered',
+        to: 'customer@example.com',
+        data: { customerName: 'Ana' },
+    });
+
+    assert.equal(result.success, true);
+    assert.match(sends[0].subject, /Ya tienes una cuenta/);
+    assert.match(sends[0].html, /\/login"/);
+    assert.match(sends[0].html, /\/forgot-password"/);
+});
