@@ -52,6 +52,11 @@ export function OrderDetail({orderPromise, invoicePromise}: OrderDetailProps) {
                         <p className="text-muted-foreground mt-1">
                             {t('placedOn', {date: formatDate(order.createdAt, 'long', locale)})}
                         </p>
+                        {order.expiresAt && (
+                            <p className="mt-1 text-sm">
+                                {t('unpaidUntil', {date: formatDate(order.expiresAt, 'long', locale)})}
+                            </p>
+                        )}
                     </div>
                     <OrderStatusBadge state={order.state}/>
                 </div>

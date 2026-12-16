@@ -72,7 +72,7 @@ si no lo estuviera, las sociedades estarían obligadas desde el 1/1/2027 y habr�
 | 8 | **Nadie se entera si algo falla**: ni si cae la web, ni si falla un pago, un email o la copia. | Alta | Avisos a `serviciotecnico@` (apartado 4.3). |
 | 9 | **Devoluciones**: reembolsar en el panel **no devuelve el dinero** a la tarjeta. | Media | Devolver en el portal de Redsys y después registrarlo en el panel; la rectificativa sale sola. |
 | 10 | No hay email de **«pedido enviado»** con seguimiento. | Media | Plan, 9/12. |
-| 11 | El email «Hemos recibido tu pedido» se envía **antes de pagar**: quien abandona en Redsys recibe un email engañoso. | Media | Quitarlo y dejar «Pago confirmado» como confirmación (plan, 9/12). |
+| 11 | El email «Hemos recibido tu pedido» se envía **antes de pagar**: quien abandona en Redsys recibe un email engañoso. | Media | **Hecho (16/12)**: un único email «Pedido confirmado» tras el pago, con la factura adjunta. |
 | 12 | El arreglo de Redsys para iPhone/Safari no se ha probado. | Media | Plan, 21/12 y 11/01. |
 | 13 | Faltan la revisión de seguridad final y la prueba de carga. | Media | Plan, 04/01 y 08/01. |
 | 14 | Develop tiene pendiente un reinicio (kernel). | Baja | Plan, 14/12. |
