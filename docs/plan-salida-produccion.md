@@ -71,7 +71,7 @@ si no lo estuviera, las sociedades estarían obligadas desde el 1/1/2027 y habr�
 | 7 | **Copias de seguridad solo dentro del servidor**, y las facturas hay que conservarlas por ley. | Alta | Copia nocturna en Object Storage (plan, 18/12). |
 | 8 | **Nadie se entera si algo falla**: ni si cae la web, ni si falla un pago, un email o la copia. | Alta | Avisos a `serviciotecnico@` (apartado 4.3). |
 | 9 | **Devoluciones**: reembolsar en el panel **no devuelve el dinero** a la tarjeta. | Media | Devolver en el portal de Redsys y después registrarlo en el panel; la rectificativa sale sola. |
-| 10 | No hay email de **«pedido enviado»** con seguimiento. | Media | Plan, 9/12. |
+| 10 | No hay email de **«pedido enviado»** con seguimiento. | Media | **Aplazado (17/12)**: se hará más adelante. Mientras, el cliente ve el estado en su cuenta y la tienda ya no promete ese email. |
 | 11 | El email «Hemos recibido tu pedido» se envía **antes de pagar**: quien abandona en Redsys recibe un email engañoso. | Media | **Hecho (16/12)**: un único email «Pedido confirmado» tras el pago, con la factura adjunta. |
 | 12 | El arreglo de Redsys para iPhone/Safari no se ha probado. | Media | Plan, 21/12 y 11/01. |
 | 13 | Faltan la revisión de seguridad final y la prueba de carga. | Media | Plan, 04/01 y 08/01. |
