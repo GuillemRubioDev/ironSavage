@@ -1,0 +1,133 @@
+name: Pasar a producción
+
+# El botón para publicar en la tienda real (ver docs/despliegue.md):
+#   GitHub → Actions → «Pasar a producción» → Run workflow (rama develop) → escribir
+#   PRODUCCION → Run workflow.
+#
+# Publica lo que haya en develop en ese momento:
+#   1. Comprueba la confirmación y que los datos del servidor están configurados.
+#   2. Pasa el CI completo sobre ese commit.
+#   3. Lleva develop a master (master es siempre lo que hay en producción).
+#   4. Despliega master en el servidor de producción, que antes hace una copia de
+#      seguridad (scripts/deploy.sh).
+#
+# Para volver atrás: lo mismo, escribiendo en «version» el commit de master al que
+# volver (sale en el resumen de cada paso a producción). No toca master ni deshace
+# migraciones de base de datos: para eso está scripts/restore.sh.
+#
+# Secretos en el environment "production": los mismos DEPLOY_* que en deploy.yml.
+on:
+  workflow_dispatch:
+    inputs:
+      confirmar:
+        description: Escribe PRODUCCION para publicar en la tienda real
+        required: true
+        type: string
+      version:
+        description: Solo para volver atrás (commit de master). Déjalo vacío para publicar develop
+        required: false
+        type: string
+
+concurrency:
+  group: produccion
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  comprobar:
+    name: Comprobar
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+    steps:
+      - name: Confirmación, rama y servidor
+        env:
+          CONFIRMAR: ${{ inputs.confirmar }}
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          DEPLOY_PATH: ${{ secrets.DEPLOY_PATH }}
+        run: |
+          [ "$GITHUB_REF_NAME" = "develop" ] || { echo "::error::Lánzalo desde la rama develop."; exit 1; }
+          [ "$CONFIRMAR" = "PRODUCCION" ] || { echo "::error::No se ha escrito PRODUCCION: no se publica nada."; exit 1; }
+          if [ -z "$DEPLOY_HOST" ] || [ -z "$DEPLOY_USER" ] || [ -z "$DEPLOY_PATH" ]; then
+            echo "::error::Faltan los secretos DEPLOY_* del environment production. Ver docs/despliegue.md."
+            exit 1
+          fi
+
+  ci:
+    name: CI
+    needs: comprobar
+    if: inputs.version == ''
+    uses: ./.github/workflows/ci.yml
+
+  publicar:
+    name: Publicar en producción
+    needs: [comprobar, ci]
+    # Al volver atrás el CI se salta: ese commit ya lo pasó en su día.
+    if: ${{ !cancelled() && needs.comprobar.result == 'success' && (needs.ci.result == 'success' || (needs.ci.result == 'skipped' && inputs.version != '')) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: write
+    environment:
+      name: production
+
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - name: Elegir la versión
+        id: version
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          git fetch origin master
+          if [ -n "$VERSION" ]; then
+            sha="$(git rev-parse --verify "$VERSION^{commit}")" || { echo "::error::No existe el commit indicado."; exit 1; }
+            git merge-base --is-ancestor "$sha" origin/master || { echo "::error::Ese commit no está en master."; exit 1; }
+            echo "sha=$sha" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -B master origin/master
+          if ! git merge --no-ff -m "Paso a producción de develop ($(git rev-parse --short "$GITHUB_SHA"))" "$GITHUB_SHA"; then
+            echo "::error::master y develop tienen cambios incompatibles. Lleva antes master a develop con un PR."
+            exit 1
+          fi
+          # Lo que se publica tiene que ser justo lo que se ha probado en develop.
+          if ! git diff --quiet "$GITHUB_SHA" HEAD; then
+            echo "::error::master tiene cambios que no están en develop (¿un arreglo urgente?). Llévalos antes a develop con un PR."
+            exit 1
+          fi
+          # Este push no lanza otros workflows: GitHub no los dispara con su propio token.
+          git push origin master
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+      # La acción de despliegue es siempre la de develop, también al volver atrás.
+      - uses: actions/checkout@v5
+
+      - name: Desplegar
+        uses: ./.github/actions/desplegar
+        with:
+          rama: master
+          sha: ${{ steps.version.outputs.sha }}
+          host: ${{ secrets.DEPLOY_HOST }}
+          user: ${{ secrets.DEPLOY_USER }}
+          path: ${{ secrets.DEPLOY_PATH }}
+          port: ${{ secrets.DEPLOY_PORT || '22' }}
+          ssh_key: ${{ secrets.DEPLOY_SSH_KEY }}
+          known_hosts: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+
+      - name: Resumen
+        if: always()
+        run: |
+          {
+            echo "### Paso a producción"
+            echo ""
+            echo "- Versión (para volver a ella, escríbela en «version»): \`${{ steps.version.outputs.sha }}\`"
+            echo "- Resultado: ${{ job.status }}"
+          } >> "$GITHUB_STEP_SUMMARY"

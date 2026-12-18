@@ -170,7 +170,7 @@ compose up -d storefront caddy
 # El Caddyfile se monta como archivo suelto: al reemplazarlo git, el contenedor
 # sigue viendo el antiguo. Si cambió algo de Caddy, se recrea el contenedor (los
 # certificados están en el volumen caddy_data y se conservan).
-if ! git diff --quiet "$PREVIOUS_SHA" "$SHA" -- Caddyfile Caddyfile.dev docker-compose.dev-server.yml; then
+if ! git diff --quiet "$PREVIOUS_SHA" "$SHA" -- Caddyfile docker-compose.dev-server.yml; then
     log "Cambios en la configuración de Caddy: recreando el contenedor"
     compose up -d --force-recreate caddy
 fi
