@@ -104,6 +104,38 @@ index 4fc82de..ca93bb8 100644
                      cell: ({ cell, row }) => {
                          const value = cell.getValue() as string;
                          const id = row.original.id;
+diff --git a/node_modules/@vendure/dashboard/src/app/routes/_authenticated/_products/products_.$id.tsx b/node_modules/@vendure/dashboard/src/app/routes/_authenticated/_products/products_.$id.tsx
+index eb110c4..0aab33d 100644
+--- a/node_modules/@vendure/dashboard/src/app/routes/_authenticated/_products/products_.$id.tsx
++++ b/node_modules/@vendure/dashboard/src/app/routes/_authenticated/_products/products_.$id.tsx
+@@ -24,7 +24,7 @@ import { useDetailPage } from '@/vdb/framework/page/use-detail-page.js';
+ import { Trans, useLingui } from '@lingui/react/macro';
+ import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
+ import { Layers, Package, PlusIcon } from 'lucide-react';
+-import { useRef, useState } from 'react';
++import { useEffect, useRef, useState } from 'react';
+ import { toast } from 'sonner';
+ import { AddOptionGroupDialog } from './components/add-option-group-dialog.js';
+ import { GenerateVariantsPanel } from './components/generate-variants-panel.js';
+@@ -170,6 +170,18 @@ function ProductDetailPage() {
+         },
+     });
+ 
++    // Iron Savage: un producto nuevo empieza activado, visible y como complemento
++    // alimenticio. Vendure no aplica en el formulario los valores por defecto de los
++    // campos propios, y con todo apagado era fácil crear productos que no se ven o sin
++    // las advertencias legales.
++    useEffect(() => {
++        if (!creatingNewEntity) return;
++        const opts = { shouldDirty: true };
++        form.setValue('enabled' as any, true as any, opts);
++        form.setValue('customFields.visibleInStorefront' as any, true as any, opts);
++        form.setValue('customFields.isFoodSupplement' as any, true as any, opts);
++    }, [creatingNewEntity, form]);
++
+     // The empty-string fallback only ever applies before `entity` has loaded;
+     // `removeAllOptionGroups` is reachable exclusively from the onBack handler below,
+     // which is rendered only once `entity` exists, so the real id is always used.
 diff --git a/node_modules/@vendure/dashboard/src/lib/components/layout/nav-main.tsx b/node_modules/@vendure/dashboard/src/lib/components/layout/nav-main.tsx
 index d87064e..6081a1d 100644
 --- a/node_modules/@vendure/dashboard/src/lib/components/layout/nav-main.tsx
@@ -185,6 +217,31 @@ index 62306e5..6ee4f9e 100644
          onExtensionSourceChange(() => {
              // Setting this state var is only really done
              // in order to force a re-render of components using this hook.
+diff --git a/node_modules/@vendure/dashboard/src/lib/lib/load-i18n-messages.ts b/node_modules/@vendure/dashboard/src/lib/lib/load-i18n-messages.ts
+index 45f1f22..155bdb8 100644
+--- a/node_modules/@vendure/dashboard/src/lib/lib/load-i18n-messages.ts
++++ b/node_modules/@vendure/dashboard/src/lib/lib/load-i18n-messages.ts
+@@ -1,4 +1,5 @@
+ import { Messages } from '@lingui/core';
++import { compileMessage } from '@lingui/message-utils/compileMessage';
+ 
+ // `import.meta.glob` produces a static map of locale loaders that survives both
+ // dev (Vite intercepts) and publish-time bundling (esbuild emits each match as
+@@ -18,5 +19,13 @@ export async function loadI18nMessages(locale: string): Promise<Messages> {
+     const pluginTranslations = await import('virtual:plugin-translations');
+     const safeLocale = locale.replace(/-/g, '_');
+     const pluginTranslationsForLocale = pluginTranslations.default[safeLocale] ?? {};
+-    return { ...messages, ...pluginTranslationsForLocale };
++    // Iron Savage: los textos de los plugins llegan sin compilar y Lingui los mostraría
++    // tal cual («Quedan {0}»). Se compilan aquí como los propios de Vendure.
++    const compiledPluginMessages = Object.fromEntries(
++        Object.entries(pluginTranslationsForLocale).map(([id, message]) => [
++            id,
++            typeof message === 'string' ? compileMessage(message) : message,
++        ]),
++    );
++    return { ...messages, ...compiledPluginMessages };
+ }
 diff --git a/node_modules/@vendure/dashboard/src/lib/providers/auth.tsx b/node_modules/@vendure/dashboard/src/lib/providers/auth.tsx
 index 1b2b7de..6198955 100644
 --- a/node_modules/@vendure/dashboard/src/lib/providers/auth.tsx

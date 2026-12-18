@@ -4,11 +4,10 @@ import { Column, Entity, Index } from 'typeorm';
 /**
  * Registro, solo de inserción, de cada intento de envío: sirve para «registrar
  * errores de envío» y para no duplicar los emails de un pedido (un pedido debe
- * recibir como mucho un email de «pago confirmado» aunque el evento PaymentSettled
+ * recibir como mucho un email de «pedido confirmado» aunque el evento PaymentSettled
  * llegara dos veces). Los emails de registro, verificación y restablecimiento de
  * contraseña no tienen orderId, así que el índice único parcial de abajo solo afecta
- * a los tipos de pedido (order-received/payment-confirmed/order-cancelled/
- * invoice-available): un cliente que pide con razón un segundo email de
+ * a los tipos de pedido (order-confirmed/order-cancelled/invoice-available): un cliente que pide con razón un segundo email de
  * restablecimiento debe recibirlo. 'invoice-resend' también se excluye a propósito:
  * que un administrador reenvíe una factura ya generada (p. ej. a otra dirección)
  * debe poder repetirse, no deduplicarse como los envíos automáticos.

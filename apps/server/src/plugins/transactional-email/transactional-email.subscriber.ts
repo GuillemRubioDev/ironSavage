@@ -8,14 +8,13 @@ import {
     Logger,
     Order,
     OrderService,
-    OrderState,
     OrderStateTransitionEvent,
     PasswordResetEvent,
     TransactionalConnection,
 } from '@vendure/core';
 import { AlreadyRegisteredEvent } from '../customer-accounts/already-registered.event';
 import { userHasPassword } from '../customer-accounts/user-has-password';
-import { InvoiceGeneratedEvent, InvoiceResendRequestedEvent } from '../invoicing/invoicing.plugin';
+import { InvoiceGeneratedEvent, InvoiceGenerationFailedEvent, InvoiceResendRequestedEvent } from '../invoicing/invoicing.plugin';
 
 import { loggerCtx } from './constants';
 import { getEmailConfig } from './email-config';
@@ -50,8 +49,9 @@ export class TransactionalEmailSubscriber implements OnApplicationBootstrap {
         this.eventBus.ofType(AlreadyRegisteredEvent).subscribe(event => this.guard('already-registered', () => this.onAlreadyRegistered(event)));
         this.eventBus.ofType(AccountVerifiedEvent).subscribe(event => this.guard('registration-confirmation', () => this.onAccountVerified(event)));
         this.eventBus.ofType(PasswordResetEvent).subscribe(event => this.guard('password-reset', () => this.onPasswordReset(event)));
-        this.eventBus.ofType(OrderStateTransitionEvent).subscribe(event => this.guard('order-transition', () => this.onOrderStateTransition(event)));
-        this.eventBus.ofType(InvoiceGeneratedEvent).subscribe(event => this.guard('invoice-available', () => this.onInvoiceGenerated(event)));
+        this.eventBus.ofType(OrderStateTransitionEvent).subscribe(event => this.guard('order-cancelled', () => this.onOrderStateTransition(event)));
+        this.eventBus.ofType(InvoiceGeneratedEvent).subscribe(event => this.guard('order-confirmed', () => this.onInvoiceGenerated(event)));
+        this.eventBus.ofType(InvoiceGenerationFailedEvent).subscribe(event => this.guard('order-confirmed', () => this.onInvoiceGenerationFailed(event)));
         this.eventBus.ofType(InvoiceResendRequestedEvent).subscribe(event => this.guard('invoice-resend', () => this.onInvoiceResendRequested(event)));
     }
 
@@ -126,16 +126,18 @@ export class TransactionalEmailSubscriber implements OnApplicationBootstrap {
     }
 
     private async onOrderStateTransition(event: OrderStateTransitionEvent): Promise<void> {
-        const type = this.mapOrderTransitionToEmailType(event.toState);
-        if (!type) {
+        // La compra se confirma con la factura (onInvoiceGenerated), no aquí.
+        if (event.toState !== 'Cancelled') {
             return;
         }
         const order = await this.orderService.findOne(event.ctx, event.order.id, ['lines.productVariant', 'customer']);
-        if (!order || !order.customer) {
+        // Sin orderPlacedAt el pedido nunca se pagó: al cliente no se le confirmó nada,
+        // así que tampoco hay nada que avisarle.
+        if (!order || !order.customer || !order.orderPlacedAt) {
             return;
         }
         const job: EmailJob = {
-            type,
+            type: 'order-cancelled',
             to: order.customer.emailAddress,
             orderId: String(order.id),
             data: { order: this.buildOrderSummary(order) },
@@ -143,11 +145,18 @@ export class TransactionalEmailSubscriber implements OnApplicationBootstrap {
         await this.emailService.sendTemplate(event.ctx, job);
     }
 
-    private mapOrderTransitionToEmailType(toState: OrderState): 'order-received' | 'payment-confirmed' | 'order-cancelled' | null {
-        if (toState === 'ArrangingPayment') return 'order-received';
-        if (toState === 'PaymentSettled') return 'payment-confirmed';
-        if (toState === 'Cancelled') return 'order-cancelled';
-        return null;
+    /** Confirma el pedido sin factura: está cobrado y el cliente tiene que saberlo. */
+    private async onInvoiceGenerationFailed(event: InvoiceGenerationFailedEvent): Promise<void> {
+        const order = await this.orderService.findOne(event.ctx, event.order.id, ['lines.productVariant', 'customer']);
+        if (!order || !order.customer) {
+            return;
+        }
+        await this.emailService.sendTemplate(event.ctx, {
+            type: 'order-confirmed',
+            to: order.customer.emailAddress,
+            orderId: String(order.id),
+            data: { order: this.buildOrderSummary(order) },
+        });
     }
 
     private async onInvoiceGenerated(event: InvoiceGeneratedEvent): Promise<void> {
@@ -158,13 +167,15 @@ export class TransactionalEmailSubscriber implements OnApplicationBootstrap {
             await this.sendCreditNoteEmail(event);
             return;
         }
+        // Si el pedido ya se confirmó sin factura, ahora solo falta enviársela.
+        const alreadyConfirmed = await this.emailService.wasSentForOrder(event.ctx, 'order-confirmed', String(event.invoice.orderId));
         await this.sendInvoiceEmail(
             event.ctx,
             event.invoice,
             event.lines,
             event.pdfPath,
             event.invoice.customerSnapshot.emailAddress,
-            'invoice-available',
+            alreadyConfirmed ? 'invoice-available' : 'order-confirmed',
         );
     }
 
@@ -205,9 +216,17 @@ export class TransactionalEmailSubscriber implements OnApplicationBootstrap {
         lines: InvoiceGeneratedEvent['lines'],
         pdfPath: string,
         toEmail: string,
-        type: 'invoice-available' | 'invoice-resend',
+        type: 'order-confirmed' | 'invoice-available' | 'invoice-resend',
     ): Promise<void> {
-        const pdfBuffer = await fs.readFile(pdfPath);
+        const pdfBuffer = await fs.readFile(pdfPath).catch(err => {
+            // La confirmación de una compra pagada sale aunque falte el PDF; los demás
+            // emails de factura no tienen sentido sin él.
+            if (type !== 'order-confirmed') {
+                throw err;
+            }
+            Logger.error(`Could not read the invoice PDF for order ${invoice.orderCode}: ${err}`, loggerCtx);
+            return undefined;
+        });
         const invoiceNumber = `${invoice.series}-${String(invoice.number).padStart(6, '0')}`;
 
         const order: OrderSummaryData = {
@@ -222,10 +241,15 @@ export class TransactionalEmailSubscriber implements OnApplicationBootstrap {
             currencyCode: invoice.currencyCode,
         };
 
+        const orderId = String(invoice.orderId);
+        if (!pdfBuffer) {
+            await this.emailService.sendTemplate(ctx, { type: 'order-confirmed', to: toEmail, orderId, data: { order } });
+            return;
+        }
         const job: EmailJob = {
             type,
             to: toEmail,
-            orderId: String(invoice.orderId),
+            orderId,
             data: { order, invoiceNumber },
             attachments: [{ filename: `Factura-${invoiceNumber}.pdf`, content: pdfBuffer, contentType: 'application/pdf' }],
         };

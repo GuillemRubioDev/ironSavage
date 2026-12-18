@@ -27,8 +27,9 @@ explicaciones del proyecto van en español.
 ## Ramas y despliegue
 
 - `master` = producción, `develop` = servidor de desarrollo; cualquier otra rama se prueba solo en local.
-- El trabajo nuevo sale de `develop` y vuelve a ella por PR; `develop` pasa a `master` por PR.
-- Nunca hagas push directo a `develop` ni a `master`: cada push a ellas despliega (`.github/workflows/deploy.yml`).
+- El trabajo nuevo sale de `develop` y vuelve a ella por PR; cada merge en `develop` despliega en desarrollo.
+- A producción solo se pasa con el botón «Pasar a producción» de GitHub Actions, que lleva `develop` a `master`.
+- Nunca hagas push directo a `develop` ni a `master`.
 - Guía completa: `docs/despliegue.md`.
 
 ## Comandos

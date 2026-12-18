@@ -9,20 +9,33 @@ Carrito ─▶ Gestionando el pago ─▶ Pago confirmado ─▶ Preparando pedi
 
 | Estado (dashboard) | Código | Qué significa | Quién lo cambia |
 |---|---|---|---|
-| Agregando artículos | `AddingItems` | El cliente tiene un carrito abierto. Aún no es un pedido real. | El cliente, en la tienda. |
-| Organizando pago | `ArrangingPayment` | El cliente ha llegado al pago (Redsys). Se envía el email «pedido recibido». | Automático, al ir a pagar. |
+| Agregando artículos | `AddingItems` | El cliente tiene un carrito abierto. Aún no es un pedido real. Se borra solo tras 30 días sin cambios. | El cliente, en la tienda. |
+| Organizando pago | `ArrangingPayment` | El cliente ha llegado al pago (Redsys) pero no ha pagado: no se envía ningún email. Se borra solo tras 30 días sin cambios. | Automático, al ir a pagar. |
 | Pago autorizado | `PaymentAuthorized` | Pago autorizado pero no cobrado (no se usa con Redsys, que cobra directamente). | Automático. |
-| **Pago confirmado** | `PaymentSettled` | Cobrado. Se genera la factura, se suman los puntos de fidelización, la recompensa del atleta y se envía el email «pago confirmado». **El almacén ya puede empezar.** | Automático, cuando Redsys confirma. |
+| **Pago confirmado** | `PaymentSettled` | Cobrado. Se genera la factura, se suman los puntos de fidelización, la recompensa del atleta y se envía **un único email**, «pedido confirmado», con la factura adjunta. **El almacén ya puede empezar.** | Automático, cuando Redsys confirma. |
 | **Preparando pedido** | `InPreparation` | El almacén está recogiendo y empaquetando. | Almacén / administración, a mano. |
 | **Pedido preparado** | `ReadyToShip` | Empaquetado, esperando al transportista. | Almacén / administración, a mano. |
 | Enviado / Enviado parcialmente | `Shipped` / `PartiallyShipped` | Entregado al transportista (todo o parte). | **Automático** al marcar el envío como enviado. |
 | Entregado / Entregado parcialmente | `Delivered` / `PartiallyDelivered` | El cliente lo ha recibido. | **Automático** al marcar el envío como entregado. |
-| Cancelado | `Cancelled` | Anulado. Se revierten las recompensas de atleta y se devuelven los puntos canjeados. | Administración. |
+| Cancelado | `Cancelled` | Anulado. Se revierten las recompensas de atleta y se devuelven los puntos canjeados. El cliente recibe el email «pedido cancelado» solo si lo había pagado. | Administración. |
 | Modificando / Organizando pago adicional | `Modifying` / `ArrangingAdditionalPayment` | Edición de un pedido ya pagado (y cobro de la diferencia si sube el importe). | Administración. |
 
 «Preparando pedido» y «Pedido preparado» son estados propios de la tienda:
 `apps/server/src/plugins/order-tools/warehouse-order-process.ts`. Desde «Pago confirmado» ya no se puede saltar
 directamente a «Enviado»: todo pedido pasa por el almacén.
+
+## Pedidos sin terminar
+
+Cada día a las 4:00 (hora del servidor) se borran de la base de datos los pedidos en «Agregando artículos» u
+«Organizando pago» que llevan 30 días sin ningún cambio. Cualquier cambio (productos, dirección, cupón…) reinicia el
+plazo. El cliente ve la fecha en el carrito y en el detalle del pedido.
+
+- Si había puntos canjeados, se devuelven al cliente.
+- No se borran los pedidos con un cobro de Redsys por revisar (p. ej. por un importe que no cuadraba).
+- El borrado no se puede deshacer. La tarea («delete-abandoned-orders») se ve y se puede parar o lanzar a mano en el
+  dashboard: Sistema → Tareas programadas.
+
+El plazo está en `apps/server/src/plugins/abandoned-orders/constants.ts`.
 
 ## Día a día en el dashboard (Ventas → Pedidos → abrir el pedido)
 

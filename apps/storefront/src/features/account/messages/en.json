@@ -46,6 +46,7 @@
     "points": "Points",
     "backToOrders": "Back to Orders",
     "order": "Order {code}",
+    "unpaidUntil": "This order hasn't been paid. If you don't complete it, it will be deleted after {date}.",
     "placedOn": "Placed on {date}",
     "orderItems": "Order Items",
     "orderSummary": "Order Summary",
