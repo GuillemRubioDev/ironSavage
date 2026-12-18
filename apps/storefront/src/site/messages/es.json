@@ -29,7 +29,8 @@
     "version": "Versión {version}",
     "shop": "Tienda",
     "help": "Ayuda",
-    "paymentMethods": "Medios de pago aceptados"
+    "paymentMethods": "Medios de pago aceptados",
+    "contact": "Contacto"
   },
   "ErrorPage": {
     "title": "Algo ha fallado",
@@ -46,5 +47,23 @@
     "newVersionManual": "Hay una versión nueva de la tienda.",
     "refresh": "Actualizar",
     "updated": "Tienda actualizada a la última versión"
+  },
+  "Contact": {
+    "title": "Contacto",
+    "intro": "¿Dudas con un pedido, un producto o tus puntos? Escríbenos o llámanos y te ayudamos.",
+    "email": "Correo electrónico",
+    "emailHint": "Indica tu número de pedido si es sobre una compra.",
+    "phone": "Teléfono",
+    "responseTime": "Tiempo de respuesta",
+    "responseTimeText": "Respondemos en 24–48 h laborables.",
+    "beforeWriting": "Quizá ya tengas la respuesta aquí:",
+    "linkOrders": "Estado de mis pedidos",
+    "linkShipping": "Envíos y devoluciones",
+    "linkPoints": "Mis puntos Iron Rewards",
+    "storeTitle": "Nuestra tienda",
+    "openInMaps": "Abrir en Google Maps",
+    "mapTitle": "Mapa de {name}",
+    "loadMap": "Mostrar mapa",
+    "mapNotice": "El mapa lo ofrece Google Maps: al mostrarlo, Google recibirá tu dirección IP y puede usar cookies."
   }
 }

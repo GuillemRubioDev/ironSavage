@@ -13,6 +13,7 @@ import {OrderStatusBadge} from '@/features/orders/order-status-badge';
 import {formatDate} from '@/platform/i18n/format';
 import {useLocale, useTranslations} from 'next-intl';
 import type {ResultOf} from '@/platform/vendure/graphql';
+import {groupSurcharges, productsSubTotalWithTax} from '@/features/loyalty/redemption';
 import type {GetInvoiceForOrderQuery, GetOrderDetailQuery} from '@/features/account/graphql';
 
 type OrderByCode = NonNullable<ResultOf<typeof GetOrderDetailQuery>['orderByCode']>;
@@ -51,6 +52,11 @@ export function OrderDetail({orderPromise, invoicePromise}: OrderDetailProps) {
                         <p className="text-muted-foreground mt-1">
                             {t('placedOn', {date: formatDate(order.createdAt, 'long', locale)})}
                         </p>
+                        {order.expiresAt && (
+                            <p className="mt-1 text-sm">
+                                {t('unpaidUntil', {date: formatDate(order.expiresAt, 'long', locale)})}
+                            </p>
+                        )}
                     </div>
                     <OrderStatusBadge state={order.state}/>
                 </div>
@@ -114,7 +120,7 @@ export function OrderDetail({orderPromise, invoicePromise}: OrderDetailProps) {
                             <div className="space-y-2">
                                 <div className="flex justify-between text-sm">
                                     <span className="text-muted-foreground">{t('subtotal')}</span>
-                                    <span><Price value={order.subTotalWithTax} currencyCode={order.currencyCode}/></span>
+                                    <span><Price value={productsSubTotalWithTax(order)} currencyCode={order.currencyCode}/></span>
                                 </div>
                                 <div className="flex justify-between text-sm">
                                     <span className="text-muted-foreground">{t('shipping')}</span>
@@ -125,6 +131,14 @@ export function OrderDetail({orderPromise, invoicePromise}: OrderDetailProps) {
                                         <span className="text-muted-foreground">{discount.description}</span>
                                         <span className="text-primary font-medium">
                                             -<Price value={discount.amountWithTax} currencyCode={order.currencyCode}/>
+                                        </span>
+                                    </div>
+                                ))}
+                                {groupSurcharges(order.surcharges).map((surcharge) => (
+                                    <div key={surcharge.id} className="flex justify-between text-sm">
+                                        <span className="text-muted-foreground">{surcharge.sku === 'LOYALTY_POINTS_DISCOUNT' ? t('loyaltyDiscount') : surcharge.description}</span>
+                                        <span className={surcharge.priceWithTax < 0 ? 'text-primary font-medium' : ''}>
+                                            <Price value={surcharge.priceWithTax} currencyCode={order.currencyCode}/>
                                         </span>
                                     </div>
                                 ))}

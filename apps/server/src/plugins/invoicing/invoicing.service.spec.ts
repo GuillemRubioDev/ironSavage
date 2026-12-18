@@ -209,6 +209,28 @@ test('invoice lines snapshot product/SKU/tax data, plus a shipping line', async 
     assert.equal(shippingLine.lineTotal, 605);
 });
 
+test('el canje de puntos sale como línea negativa con su IVA y las líneas suman el total', async () => {
+    const { service, db } = createService();
+    // 48,40 € de productos al 21 % - 10 € en puntos (recargo con IVA incluido) + 6,05 € de envío.
+    const order = createTestOrder({
+        id: '30',
+        code: 'TESTORDER30',
+        surcharges: [{ sku: 'LOYALTY_POINTS_DISCOUNT', description: 'Descuento por puntos', price: -826, priceWithTax: -1000, taxRate: 21 }],
+        total: 4500 - 826,
+        totalWithTax: 5445 - 1000,
+    });
+
+    const result = await service.generateForOrder({}, order);
+    const lines = await db.lineRepo.find({ where: { invoiceId: result.invoice.id } });
+
+    const points = lines.find((l: any) => l.sku === 'LOYALTY_POINTS_DISCOUNT');
+    assert.equal(points.lineTotal, -1000);
+    assert.equal(points.taxAmount, -174);
+    assert.equal(points.taxRate, 21);
+    assert.equal(lines.reduce((sum: number, l: any) => sum + l.lineTotal, 0), result.invoice.total);
+    assert.equal(lines.reduce((sum: number, l: any) => sum + l.taxAmount, 0), result.invoice.tax);
+});
+
 test('a duplicate PaymentSettled event does not create a second invoice', async () => {
     const { service, db } = createService();
     const order = createTestOrder({ id: '3', code: 'TESTORDER3' });

@@ -8,6 +8,7 @@ import {SearchProductsQuery} from '@/features/search/graphql';
 interface SearchResultsProps {
     searchParams: Promise<{
         page?: string
+        q?: string | string[]
     }>
 }
 
@@ -22,5 +23,7 @@ export async function SearchResults({searchParams}: SearchResultsProps) {
     }, {languageCode: locale, currencyCode});
 
 
-    return <CatalogResults productDataPromise={productDataPromise} currentPage={page} showCount />;
+    const term = typeof searchParamsResolved.q === 'string' ? searchParamsResolved.q.trim() || undefined : undefined;
+
+    return <CatalogResults productDataPromise={productDataPromise} currentPage={page} showCount searchTerm={term} />;
 }

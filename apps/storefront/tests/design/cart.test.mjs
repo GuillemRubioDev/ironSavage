@@ -54,7 +54,7 @@ test('el canje usa las mutaciones del servidor, refresca el carrito y solo apare
     const cart = await read('features/cart/routes/cart.tsx');
     assert.match(cart, /loyaltyAccount/);
     assert.match(cart, /redemptionSlot=\{/);
-    assert.match(cart, /sku === 'LOYALTY_POINTS_DISCOUNT'/);
+    assert.match(cart, /redemptionState\(/);
     const ui = await read('features/loyalty/points-redemption.tsx');
     assert.match(ui, /maxPoints < minPoints/);
     for (const loc of ['es', 'en']) {
@@ -114,5 +114,58 @@ test('el canje se explica igual en el carrito y en el checkout, con texto traduc
     for (const loc of ['es', 'en']) {
         assert.ok((await json(`features/cart/messages/${loc}.json`)).Cart.loyaltyDiscount);
         assert.ok((await json(`features/checkout/messages/${loc}.json`)).Checkout.loyaltyDiscount);
+    }
+});
+
+// Canje también en el pago: quien va directo desde el panel lateral no pasa por /carrito.
+test('el estado del canje se calcula con el pedido (máximo, canje aplicado y pedido pequeño)', async () => {
+    const {redemptionState} = await load('features/loyalty/redemption.ts');
+    const athlete = {balance: 15000, minPoints: 100, pointValueInCents: 1, maxDiscountPerOrderCents: null, productsOnly: true};
+    // Atleta: todos los productos, nunca el envío.
+    assert.deepEqual(redemptionState(athlete, {totalWithTax: 8639, subTotalWithTax: 8139, surcharges: []}),
+        {applied: null, maxPoints: 8139, orderTooSmall: false});
+    // Cliente normal: tope general de 20 €.
+    const customer = {...athlete, balance: 2500, maxDiscountPerOrderCents: 2000, productsOnly: false};
+    assert.equal(redemptionState(customer, {totalWithTax: 8639, subTotalWithTax: 8139}).maxPoints, 2000);
+    // Canje ya aplicado: se lee del recargo negativo del servidor.
+    const withSurcharge = {totalWithTax: 6639, subTotalWithTax: 8139, surcharges: [{sku: 'LOYALTY_POINTS_DISCOUNT', priceWithTax: -2000}]};
+    assert.deepEqual(redemptionState(customer, withSurcharge).applied, {points: 2000, amount: -2000});
+    // Saldo suficiente pero pedido de menos de 1 €.
+    assert.equal(redemptionState(customer, {totalWithTax: 50, subTotalWithTax: 50}).orderTooSmall, true);
+});
+
+test('el resumen del pago incluye el canje de puntos y relee el pedido al cambiarlo', async () => {
+    const page = await read('features/checkout/routes/page.tsx');
+    assert.match(page, /getRedemptionData\(\)/);
+    assert.match(page, /redemption=\{redemption\}/);
+    assert.match(await read('features/checkout/routes/checkout-provider.tsx'), /redemption: RedemptionData \| null/);
+    const summary = await read('features/checkout/routes/order-summary.tsx');
+    assert.match(summary, /<PointsRedemption/);
+    assert.match(summary, /redemptionState\(redemption, order\)/);
+    assert.match(summary, /onChanged=\{\(\) => router\.refresh\(\)\}/);
+    // El resumen se pinta dos veces (móvil y escritorio): el campo no puede tener un id fijo.
+    const ui = await read('features/loyalty/points-redemption.tsx');
+    assert.match(ui, /useId\(\)/);
+    assert.doesNotMatch(ui, /id="redeem-points"/);
+});
+
+// El canje llega como un recargo negativo con IVA por cada tipo de IVA del pedido, y
+// Vendure lo resta dentro de subTotalWithTax.
+test('varios recargos de canje se muestran como una sola fila y el subtotal es el de los productos', async () => {
+    const {groupSurcharges, productsSubTotalWithTax, redemptionState} = await load('features/loyalty/redemption.ts');
+    const surcharges = [
+        {id: '1', sku: 'LOYALTY_POINTS_DISCOUNT', description: 'pts', priceWithTax: -1200},
+        {id: '2', sku: 'LOYALTY_POINTS_DISCOUNT', description: 'pts', priceWithTax: -800},
+        {id: '3', sku: 'OTRO', description: 'Otro', priceWithTax: 300},
+    ];
+    assert.deepEqual(groupSurcharges(surcharges).map(s => [s.id, s.priceWithTax]), [['1', -2000], ['3', 300]]);
+    assert.deepEqual(groupSurcharges(null), []);
+    assert.equal(productsSubTotalWithTax({subTotalWithTax: 0, surcharges: [{priceWithTax: -8139}]}), 8139);
+    const data = {balance: 5000, minPoints: 100, pointValueInCents: 1, maxDiscountPerOrderCents: 2000, productsOnly: false};
+    assert.deepEqual(redemptionState(data, {totalWithTax: 8000, subTotalWithTax: 8000, surcharges}).applied, {points: 2000, amount: -2000});
+    for (const f of ['features/cart/routes/order-summary.tsx', 'features/checkout/routes/order-summary.tsx', 'features/account/routes/orders/[code]/order-detail.tsx']) {
+        const src = await read(f);
+        assert.match(src, /productsSubTotalWithTax\(/, f);
+        assert.match(src, /groupSurcharges\(/, f);
     }
 });

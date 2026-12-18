@@ -23,7 +23,6 @@
     "allProductsDescription": "Explora nuestro catálogo completo en {siteName}",
     "notFound": "Producto no encontrado",
     "home": "Inicio",
-    "noProductsFound": "No se han encontrado productos",
     "shopProductAt": "Compra {name} en {siteName}",
     "productCount": "{count, plural, one {# producto} other {# productos}}",
     "trustBadges": {

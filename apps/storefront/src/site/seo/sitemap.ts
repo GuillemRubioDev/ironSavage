@@ -13,6 +13,7 @@ const STATIC_PATHS = [
     '/politica-de-cookies',
     '/terminos-y-condiciones',
     '/envios-y-devoluciones',
+    '/contacto',
     '/uso-de-inteligencia-artificial',
     '/accesibilidad',
 ];

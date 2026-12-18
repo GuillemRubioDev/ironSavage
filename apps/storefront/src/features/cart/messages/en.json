@@ -14,6 +14,7 @@
     "pricesIncludeTax": "All prices include VAT",
     "taxIncludedNote": "Of which, VAT ({rate}%)",
     "proceedToCheckout": "Proceed to Checkout",
+    "savedUntil": "We'll keep your cart until {date}. Any change you make restarts the period.",
     "secureCheckout": "Secure Checkout",
     "promotionCode": "Promotion Code",
     "enterDiscountCode": "Enter your discount code below",

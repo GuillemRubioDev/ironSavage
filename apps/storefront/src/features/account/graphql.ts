@@ -88,6 +88,7 @@ export const GetOrderDetailQuery = graphql(`
             active
             createdAt
             updatedAt
+            expiresAt
             totalQuantity
             subTotal
             subTotalWithTax
@@ -163,6 +164,12 @@ export const GetOrderDetailQuery = graphql(`
             discounts {
                 description
                 amountWithTax
+            }
+            surcharges {
+                id
+                sku
+                description
+                priceWithTax
             }
         }
     }

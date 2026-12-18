@@ -11,6 +11,7 @@ import {
 
 import { loggerCtx } from './constants';
 import { InvoiceGeneratedEvent } from './invoice-generated-event';
+import { InvoiceGenerationFailedEvent } from './invoice-generation-failed-event';
 import { InvoicingService } from './invoicing.service';
 
 /**
@@ -38,6 +39,7 @@ export class InvoicingEventSubscriber implements OnApplicationBootstrap {
             }
             this.generateInvoice(event).catch(err => {
                 Logger.error(`Failed to generate invoice for order ${event.order.code}: ${err}`, loggerCtx);
+                return this.eventBus.publish(new InvoiceGenerationFailedEvent(event.ctx, event.order));
             });
         });
         this.eventBus.ofType(RefundStateTransitionEvent).subscribe(event => {

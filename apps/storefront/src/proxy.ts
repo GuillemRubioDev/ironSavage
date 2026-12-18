@@ -62,6 +62,8 @@ function buildCsp(): string {
         `font-src 'self'`,
         `connect-src 'self'${ga.connect}`,
         `form-action 'self' https://sis-t.redsys.es:25443 https://sis.redsys.es`,
+        // Solo el mapa de /contacto, y solo cuando el cliente lo pide (site/contact/store-map.tsx).
+        `frame-src https://www.google.com`,
         `frame-ancestors 'none'`,
         `base-uri 'self'`,
         `object-src 'none'`,

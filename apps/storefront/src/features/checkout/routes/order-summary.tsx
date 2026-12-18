@@ -11,6 +11,9 @@ import { OrderLine } from './types';
 import { useCheckout } from './checkout-provider';
 import { Price } from '@/features/pricing/price';
 import {useTranslations} from 'next-intl';
+import { useRouter } from '@/platform/i18n/navigation';
+import { PointsRedemption } from '@/features/loyalty/points-redemption';
+import { groupSurcharges, productsSubTotalWithTax, redemptionState } from '@/features/loyalty/redemption';
 
 /**
  * Vendure devuelve una entrada de taxSummary por cada pareja (taxRate, taxCategory),
@@ -24,6 +27,29 @@ function combineTaxByRate(taxSummary: ReturnType<typeof useCheckout>['order']['t
     byRate.set(tax.taxRate, (byRate.get(tax.taxRate) ?? 0) + tax.taxTotal);
   }
   return [...byRate.entries()].map(([taxRate, taxTotal]) => ({ taxRate, taxTotal }));
+}
+
+/** Canje de puntos en el resumen del pago (el mismo bloque que en el carrito). */
+function CheckoutRedemption() {
+  const { order, redemption } = useCheckout();
+  const router = useRouter();
+  if (!redemption) return null;
+  const { applied, maxPoints, orderTooSmall } = redemptionState(redemption, order);
+  return (
+    <PointsRedemption
+      // El máximo cambia al elegir el envío: se reinicia el campo con el nuevo valor.
+      key={maxPoints}
+      balance={redemption.balance}
+      minPoints={redemption.minPoints}
+      maxPoints={maxPoints}
+      orderTooSmall={orderTooSmall}
+      pointValueInCents={redemption.pointValueInCents}
+      currencyCode={order.currencyCode}
+      applied={applied}
+      // Relee el pedido del servidor para que el total y el pago usen el importe nuevo.
+      onChanged={() => router.refresh()}
+    />
+  );
 }
 
 function OrderSummaryContent({ order, t }: { order: ReturnType<typeof useCheckout>['order']; t: ReturnType<typeof useTranslations<'Checkout'>> }) {
@@ -81,7 +107,7 @@ function OrderSummaryContent({ order, t }: { order: ReturnType<typeof useCheckou
         <div className="flex justify-between text-sm">
           <span className="text-brand-muted">{t('subtotal')}</span>
           <span>
-            <Price value={order.subTotalWithTax} currencyCode={order.currencyCode} />
+            <Price value={productsSubTotalWithTax(order)} currencyCode={order.currencyCode} />
           </span>
         </div>
 
@@ -99,7 +125,7 @@ function OrderSummaryContent({ order, t }: { order: ReturnType<typeof useCheckou
         )}
 
         {/* Recargos: el canje de puntos del carrito llega como uno negativo. */}
-        {order.surcharges?.map((surcharge) => (
+        {groupSurcharges(order.surcharges).map((surcharge) => (
           <div key={surcharge.id} className={`flex justify-between text-sm ${surcharge.priceWithTax < 0 ? 'font-medium text-primary-text' : ''}`}>
             <span>{surcharge.sku === 'LOYALTY_POINTS_DISCOUNT' ? t('loyaltyDiscount') : surcharge.description}</span>
             <span>
@@ -124,6 +150,8 @@ function OrderSummaryContent({ order, t }: { order: ReturnType<typeof useCheckou
           </span>
         </div>
       </div>
+
+      <CheckoutRedemption />
 
       <Separator className="bg-brand-line" />
 

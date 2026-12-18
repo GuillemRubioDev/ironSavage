@@ -70,7 +70,7 @@ test('registration/verification email is sent and logged', async () => {
     assert.equal(fakeRepo.rows[0].success, true);
 });
 
-test('order-received email is sent once per order and deduped on retry', async () => {
+test('order-confirmed email is sent once per order and deduped on retry', async () => {
     const sends: any[] = [];
     const { service, fakeRepo } = createService({
         send: async (msg: any) => {
@@ -79,7 +79,7 @@ test('order-received email is sent once per order and deduped on retry', async (
         },
     });
     const job = {
-        type: 'order-received',
+        type: 'order-confirmed',
         to: 'customer@example.com',
         orderId: '42',
         data: { order: { code: 'ABC123', customerName: 'Ana', lines: [{ name: 'ISO SAVAGE', quantity: 1, linePrice: '24.99 EUR' }], total: '24.99 EUR', currencyCode: 'EUR' } },
@@ -94,7 +94,7 @@ test('order-received email is sent once per order and deduped on retry', async (
     assert.equal(fakeRepo.rows.length, 1);
 });
 
-test('payment-confirmed email is sent for a settled order', async () => {
+test('order-confirmed email without an invoice is still sent, with no attachment', async () => {
     const sends: any[] = [];
     const { service } = createService({
         send: async (msg: any) => {
@@ -104,7 +104,7 @@ test('payment-confirmed email is sent for a settled order', async () => {
     });
 
     const result = await service.sendTemplate(FAKE_CTX, {
-        type: 'payment-confirmed',
+        type: 'order-confirmed',
         to: 'customer@example.com',
         orderId: '99',
         data: { order: { code: 'XYZ999', customerName: 'Luis', lines: [], total: '10.00 EUR', currencyCode: 'EUR' } },
@@ -112,6 +112,8 @@ test('payment-confirmed email is sent for a settled order', async () => {
 
     assert.equal(result.success, true);
     assert.match(sends[0].subject, /XYZ999/);
+    assert.match(sends[0].html, /factura todavía no está lista/);
+    assert.equal(sends[0].attachments, undefined);
 });
 
 test('invoice-available email carries the PDF as an attachment', async () => {
@@ -175,4 +177,25 @@ test('DevEmailProvider never delivers a real email — it writes the rendered HT
     } finally {
         await fs.rm(outputDir, { recursive: true, force: true });
     }
+});
+
+test('already-registered email offers both signing in and recovering the password', async () => {
+    const sends: any[] = [];
+    const { service } = createService({
+        send: async (msg: any) => {
+            sends.push(msg);
+            return { success: true };
+        },
+    });
+
+    const result = await service.sendTemplate(FAKE_CTX, {
+        type: 'already-registered',
+        to: 'customer@example.com',
+        data: { customerName: 'Ana' },
+    });
+
+    assert.equal(result.success, true);
+    assert.match(sends[0].subject, /Ya tienes una cuenta/);
+    assert.match(sends[0].html, /\/login"/);
+    assert.match(sends[0].html, /\/forgot-password"/);
 });

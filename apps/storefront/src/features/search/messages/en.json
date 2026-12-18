@@ -22,5 +22,19 @@
     "metaDescription": "Find products matching \"{query}\" at {siteName}",
     "metaCatalogDescription": "Search our product catalog at {siteName}",
     "home": "Home"
+  },
+  "NoResults": {
+    "title": "No products match",
+    "titleWithTerm": "No results for “{term}”",
+    "text": "Try removing a filter or search for something else — you'll find what you need.",
+    "textWithTerm": "We couldn't find anything for that search. Try another word or browse the categories.",
+    "searchLabel": "Search products",
+    "searchPlaceholder": "Protein, creatine, pre-workout…",
+    "searchButton": "Search",
+    "tipSpelling": "Check the spelling",
+    "tipGeneral": "Use more general words",
+    "tipFilters": "Remove a filter",
+    "browseCategories": "Browse by category",
+    "viewAll": "View the whole catalogue"
   }
 }

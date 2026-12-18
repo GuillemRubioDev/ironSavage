@@ -87,6 +87,7 @@ export async function Footer() {
                             <li><NavigationLink href="/mi-cuenta/puntos" className={linkClass}>{t('points')}</NavigationLink></li>
                             <li><NavigationLink href="/mi-cuenta/profile" className={linkClass}>{t('account')}</NavigationLink></li>
                             <li><NavigationLink href="/envios-y-devoluciones" className={linkClass}>{t('shippingReturns')}</NavigationLink></li>
+                            <li><NavigationLink href="/contacto" className={linkClass}>{t('contact')}</NavigationLink></li>
                         </ul>
                     </div>
 

@@ -44,3 +44,67 @@ export function redemptionErrorReason(message: string): string {
 
 /** Recargo con el que el servidor aplica un canje de puntos al pedido. */
 export const LOYALTY_SURCHARGE_SKU = 'LOYALTY_POINTS_DISCOUNT';
+
+type SurchargeLike = {id?: string; sku?: string | null; description?: string; priceWithTax: number};
+
+/**
+ * El canje llega como uno o varios recargos negativos (uno por tipo de IVA). Para
+ * mostrarlo se juntan en una sola fila; el resto de recargos se deja igual.
+ */
+export function groupSurcharges<T extends SurchargeLike>(surcharges: ReadonlyArray<T> | null | undefined): T[] {
+    const list = surcharges ?? [];
+    const loyalty = list.filter(s => s.sku === LOYALTY_SURCHARGE_SKU);
+    const others = list.filter(s => s.sku !== LOYALTY_SURCHARGE_SKU);
+    if (loyalty.length === 0) return others;
+    const merged = {...loyalty[0], priceWithTax: loyalty.reduce((sum, s) => sum + s.priceWithTax, 0)};
+    return [merged, ...others];
+}
+
+/**
+ * Subtotal de los productos. Vendure suma los recargos (el canje de puntos) dentro de
+ * subTotalWithTax; el resumen los muestra en su propia fila, así que se restan aquí.
+ */
+export function productsSubTotalWithTax(order: {subTotalWithTax: number; surcharges?: ReadonlyArray<SurchargeLike> | null}): number {
+    return order.subTotalWithTax - (order.surcharges ?? []).reduce((sum, s) => sum + s.priceWithTax, 0);
+}
+
+/** Lo que necesita el bloque de canje del pago: saldo, reglas del programa y límite del cliente. */
+export interface RedemptionData {
+    balance: number;
+    minPoints: number;
+    pointValueInCents: number;
+    /** null = sin tope fijo (atletas). */
+    maxDiscountPerOrderCents: number | null;
+    productsOnly: boolean;
+}
+
+/**
+ * Estado del canje para un pedido: máximo canjeable, canje ya aplicado (el recargo
+ * negativo del servidor) y si el saldo llega al mínimo pero el pedido es pequeño.
+ * Se recalcula con cada versión del pedido (p. ej. al elegir el envío en el pago).
+ */
+export function redemptionState(data: RedemptionData, order: {
+    totalWithTax: number;
+    subTotalWithTax: number;
+    surcharges?: ReadonlyArray<SurchargeLike> | null;
+}) {
+    // Puede haber varios recargos de canje (uno por tipo de IVA): se suman.
+    const redeemed = (order.surcharges ?? []).filter(s => s.sku === LOYALTY_SURCHARGE_SKU)
+        .reduce((sum, s) => sum + s.priceWithTax, 0);
+    const applied = redeemed < 0 && data.pointValueInCents > 0
+        ? {points: Math.round(-redeemed / data.pointValueInCents), amount: redeemed}
+        : null;
+    const maxPoints = maxRedeemablePoints({
+        balance: data.balance,
+        pointValueInCents: data.pointValueInCents,
+        maxDiscountPerOrderCents: data.maxDiscountPerOrderCents,
+        orderTotalWithTax: order.totalWithTax,
+        productsOnly: data.productsOnly,
+        orderSubTotalWithTax: productsSubTotalWithTax(order),
+    });
+    return {
+        applied,
+        maxPoints,
+        orderTooSmall: data.balance >= data.minPoints && maxPoints < data.minPoints,
+    };
+}

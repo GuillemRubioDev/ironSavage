@@ -75,9 +75,12 @@ export type EmailJob =
           /** needsPassword: la cuenta se creó sin contraseña (p. ej. por un administrador) y el enlace sirve también para elegirla. */
           data: { customerName: string; verificationUrl: string; needsPassword?: boolean };
       }
-    | { type: 'order-received'; to: string; orderId: string; data: { order: OrderSummaryData } }
-    | { type: 'payment-confirmed'; to: string; orderId: string; data: { order: OrderSummaryData } }
+    /** Se ha intentado registrar un correo que ya tiene cuenta verificada. */
+    | { type: 'already-registered'; to: string; data: { customerName: string } }
+    /** El único email automático de una compra ya pagada. Sin invoiceNumber (ni adjunto), la factura ha fallado. */
+    | { type: 'order-confirmed'; to: string; orderId: string; data: { order: OrderSummaryData; invoiceNumber?: string }; attachments?: EmailAttachment[] }
     | { type: 'order-cancelled'; to: string; orderId: string; data: { order: OrderSummaryData } }
+    /** Solo si la factura se genera después de haber confirmado el pedido sin ella. */
     | { type: 'invoice-available'; to: string; orderId: string; data: { order: OrderSummaryData; invoiceNumber: string }; attachments?: EmailAttachment[] }
     // A propósito es un tipo distinto de 'invoice-available' y no una marca de reenvío: sendTemplate()
     // deduplica los emails de pedido por (tipo, orderId), y un reenvío (p. ej. a otra dirección que pidió

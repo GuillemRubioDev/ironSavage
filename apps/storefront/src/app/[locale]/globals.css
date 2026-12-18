@@ -240,6 +240,30 @@
        página corta a una larga (o abrir un diálogo, que bloquea el scroll) ya no
        desplaza todo 15 px de golpe. En el móvil la barra no ocupa sitio. */
     scrollbar-gutter: stable;
+    /* Barra de scroll de la marca: pulgar rojo apagado sobre el fondo de la página,
+       en claro y en oscuro (los colores siguen a --primary y --background). Chrome,
+       Edge y Firefox usan esta propiedad estándar; Safari, las reglas
+       ::-webkit-scrollbar de abajo. En el móvil la barra es la del sistema. */
+    scrollbar-color: color-mix(in oklch, var(--primary) 70%, var(--background)) var(--background);
+  }
+  /* Solo Safari: los demás navegadores ignoran estas reglas si hay scrollbar-color. */
+  html::-webkit-scrollbar {
+    width: 12px;
+  }
+  html::-webkit-scrollbar-track {
+    background: var(--background);
+  }
+  html::-webkit-scrollbar-thumb {
+    background: color-mix(in oklch, var(--primary) 70%, var(--background));
+    border: 3px solid var(--background);
+    border-radius: 999px;
+  }
+  html::-webkit-scrollbar-thumb:hover {
+    background: var(--primary);
+  }
+  /* Selección de texto con el rojo de la marca. */
+  ::selection {
+    background: color-mix(in oklch, var(--primary) 30%, transparent);
   }
   /* Una pulsación larga en un botón no selecciona su texto. */
   button, [role="button"], [data-slot="button"] {
@@ -411,6 +435,20 @@
 .vt-environment-badge { view-transition-name: environment-badge; }
 ::view-transition-group(environment-badge), ::view-transition-old(environment-badge), ::view-transition-new(environment-badge) { animation: none; }
 ::view-transition-old(environment-badge) { display: none; }
+/* La cinta roja de avisos (top-bar.tsx) se mueve sin parar. Sin grupo propio formaba
+   parte de la captura de la raíz: en cada cambio de página se congelaba la foto vieja
+   y al terminar saltaba a su posición real, y se notaba como un tirón (sobre todo en
+   escritorio, donde la cinta es ancha y se lee entera). Con grupo propio, sin
+   animación y sin la foto vieja, lo que se ve es la cinta en vivo: sigue moviéndose
+   durante la transición. */
+.vt-top-bar { view-transition-name: top-bar; }
+::view-transition-group(top-bar), ::view-transition-new(top-bar) { animation: none; }
+::view-transition-old(top-bar) { display: none; }
+/* La raíz (fondo, pie y todo lo que no tiene grupo propio) es igual antes y después:
+   sin fundido cruzado. Fundir dos capturas a pantalla completa es lo más caro de la
+   transición en una pantalla grande y no aporta nada; así se muestra en vivo. */
+::view-transition-old(root) { display: none; }
+::view-transition-new(root) { animation: none; }
 /* El banner de cookies también: sin nombre desaparecía un instante en cada cambio. */
 .vt-cookie-banner { view-transition-name: cookie-banner; }
 /* Acceso: el panel de la imagen queda quieto entre login y registro, y el formulario

@@ -68,7 +68,7 @@
     "verificationFailedMessage": "Unable to verify your account. The verification link may have expired.",
     "pending": {
       "title": "Check Your Email",
-      "message": "We've sent a verification link to your email address. Please check your inbox and click the link to verify your account.",
+      "message": "We've sent you an email. Open it and click the link to verify your account. If you already had an account with that address, it explains how to sign in.",
       "spamNote": "Don't see the email? Check your spam folder or request a new verification link.",
       "goToSignIn": "Go to Sign In"
     },

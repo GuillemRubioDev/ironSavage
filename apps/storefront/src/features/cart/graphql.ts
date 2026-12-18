@@ -6,6 +6,7 @@ export const GetActiveOrderQuery = graphql(`
             id
             code
             state
+            expiresAt
             totalQuantity
             subTotal
             subTotalWithTax

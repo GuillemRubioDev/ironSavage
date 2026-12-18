@@ -2,6 +2,7 @@
 
 import { createContext, useContext, ReactNode, useState } from 'react';
 import { CheckoutOrder } from './types';
+import type { RedemptionData } from '@/features/loyalty/redemption';
 
 interface CustomerAddress {
   id: string;
@@ -43,6 +44,8 @@ interface PaymentMethod {
 
 interface CheckoutContextType {
   order: CheckoutOrder;
+  /** Canje de puntos del cliente (null si no tiene cuenta de puntos o falló la consulta). */
+  redemption: RedemptionData | null;
   addresses: CustomerAddress[];
   countries: Country[];
   shippingMethods: ShippingMethod[];
@@ -57,6 +60,7 @@ const CheckoutContext = createContext<CheckoutContextType | null>(null);
 interface CheckoutProviderProps {
   children: ReactNode;
   order: CheckoutOrder;
+  redemption?: RedemptionData | null;
   addresses: CustomerAddress[];
   countries: Country[];
   shippingMethods: ShippingMethod[];
@@ -67,6 +71,7 @@ interface CheckoutProviderProps {
 export function CheckoutProvider({
   children,
   order,
+  redemption = null,
   addresses,
   countries,
   shippingMethods,
@@ -81,6 +86,7 @@ export function CheckoutProvider({
     <CheckoutContext.Provider
       value={{
         order,
+        redemption,
         addresses,
         countries,
         shippingMethods,

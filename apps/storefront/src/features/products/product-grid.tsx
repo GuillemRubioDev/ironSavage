@@ -9,6 +9,7 @@ import {getCollectionsMap} from '@/features/collections/data';
 import {getRouteLocale} from '@/platform/i18n/server';
 import {getTranslations} from 'next-intl/server';
 import {ActiveFilters} from '@/features/search/active-filters';
+import {NoResults} from '@/features/search/no-results';
 
 interface ProductGridProps {
     productDataPromise: Promise<{
@@ -19,6 +20,8 @@ interface ProductGridProps {
     take: number;
     /** Muestra el nº de productos en la barra (la búsqueda; los otros listados lo llevan en la franja). */
     showCount?: boolean;
+    /** Lo que buscó el cliente, para el estado vacío (solo en /search). */
+    searchTerm?: string;
 }
 
 type SearchResult = ResultOf<typeof SearchProductsQuery>['search'];
@@ -45,7 +48,7 @@ export async function ProductCount({productDataPromise}: Pick<ProductGridProps, 
     return <>{t('productCount', {count: totalItems})}</>;
 }
 
-export async function ProductGrid({productDataPromise, currentPage, take, showCount = false}: ProductGridProps) {
+export async function ProductGrid({productDataPromise, currentPage, take, showCount = false, searchTerm}: ProductGridProps) {
     const locale = await getRouteLocale();
     const t = await getTranslations({locale, namespace: 'Product'});
     const result = await productDataPromise;
@@ -60,13 +63,9 @@ export async function ProductGrid({productDataPromise, currentPage, take, showCo
     const facetValues = searchResult.facetValues.map(f => ({id: f.facetValue.id, name: f.facetValue.name}));
 
     if (!visibleItems.length) {
-        // Con 0 resultados (filtros que no casan) se pueden quitar los filtros desde aquí.
-        return (
-            <div className="space-y-6 py-12 text-center">
-                <div className="flex justify-center"><ActiveFilters facetValues={facetValues} /></div>
-                <p className="text-muted-foreground">{t('noProductsFound')}</p>
-            </div>
-        );
+        // Con 0 resultados se ayuda a seguir: quitar filtros, buscar otra cosa,
+        // categorías y destacados (features/search/no-results.tsx).
+        return <NoResults term={searchTerm} facetValues={facetValues} />;
     }
 
     return (

@@ -90,9 +90,12 @@ export const viewport: Viewport = {
     initialScale: 1,
     maximumScale: 1,
     userScalable: false,
+    // El rojo de la franja superior (--primary-solid en globals.css), en claro y en
+    // oscuro: la barra de estado del móvil y la de la app instalada se funden con la
+    // cabecera en vez de quedar en blanco. Va a la par con app/manifest.ts.
     themeColor: [
-        {media: "(prefers-color-scheme: light)", color: "#ffffff"},
-        {media: "(prefers-color-scheme: dark)", color: "#000000"},
+        {media: "(prefers-color-scheme: light)", color: "#e7000b"},
+        {media: "(prefers-color-scheme: dark)", color: "#db0014"},
     ],
 };
 
