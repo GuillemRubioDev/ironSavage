@@ -5,6 +5,20 @@ emails personales. El plan completo está en [plan-salida-produccion.md](plan-sa
 
 > Este repositorio es público: no apuntes aquí contraseñas, códigos, direcciones IP ni los emails de las cuentas.
 
+## Resultado (actualizado el 22/12/2026)
+
+Lo que se contrató al final cambia parte de lo que propone esta guía; manda este apartado.
+
+- **Dominio:** `ironsavagesuplements.com`, comprado dentro de Google Workspace. Lo factura Google y los DNS están en
+  Squarespace. Para dejar Workspace algún día, antes hay que reclamar el dominio en Squarespace o caducará.
+- **Correo:** Google Workspace Business Starter, plan flexible. Dos usuarios: `admin@` (superadministrador y cuenta
+  técnica) y el del dueño. `info@`, `pedidos@`, `soporte@`, `facturacion@` y `develop@` son alias gratis de `admin@`.
+  La tienda envía por SMTP con una contraseña de aplicación de `admin@`. SPF, DKIM y DMARC (`p=none`) activos.
+- **OVH:** cuenta de tipo empresa con verificación en dos pasos.
+- **Servidor de producción: pendiente.** OVH canceló el pedido del 18/12 por falta de existencias y lo abonó entero.
+  El 22/12 no tenía ningún VPS disponible. Falta decidir si esperar o contratar en otro proveedor; si se cambia,
+  hay que actualizar el proveedor de alojamiento en los textos legales.
+
 ## Qué tiene que traer el dueño
 
 - [ ] Portátil y móvil (para los SMS y códigos).
