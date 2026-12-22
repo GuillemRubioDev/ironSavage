@@ -4,14 +4,14 @@
 
 | Rama | Dónde se ejecuta | Cómo llega |
 |---|---|---|
-| `master` | **Servidor de producción** (la tienda real) | Automático al hacer merge, tras pasar el CI y con aprobación manual |
+| `master` | **Servidor de producción** (la tienda real) | **A mano, con el botón «Pasar a producción»** de GitHub, tras pasar el CI |
 | `develop` | **Servidor de desarrollo** (pruebas del equipo, con contraseña) | Automático al hacer merge, tras pasar el CI |
 | cualquier otra (`feature/...`, `fix/...`) | **El ordenador de cada persona** (`npm run dev`) | No se despliega |
 
 ```
 feature/mi-cambio ──PR──▶ develop ──(CI ✔)──▶ servidor de desarrollo
                               │
-                              └──PR──▶ master ──(CI ✔ + aprobación)──▶ servidor de producción
+                              └──botón «Pasar a producción»──▶ master ──▶ servidor de producción
 ```
 
 ## Flujo de trabajo del día a día
@@ -26,15 +26,26 @@ feature/mi-cambio ──PR──▶ develop ──(CI ✔)──▶ servidor de 
    se ejecuta en el PR; no se puede hacer merge si falla.
 4. Al hacer merge en `develop`, `deploy.yml` vuelve a pasar el CI y despliega en el
    servidor de desarrollo. Pruébalo allí.
-5. Cuando `develop` esté lista para salir, abre un **PR de `develop` a `master`**. Al hacer
-   merge, `deploy.yml` pasa el CI y espera la **aprobación** de un revisor del environment
-   `production` antes de desplegar en producción.
+5. Cuando `develop` esté probada y lista para salir, **pasa a producción** (apartado siguiente).
 
-Correcciones urgentes en producción (`hotfix`): rama desde `master`, PR a `master`, y
-después merge de `master` en `develop` para no perder el arreglo.
+Nunca se hace push directo a `develop` ni a `master` (ver «Protección de ramas» más abajo).
 
-Nunca se hace push directo a `develop` ni a `master` (la protección de ramas lo impide,
-ver más abajo).
+## Pasar a producción
+
+Nada llega a la tienda real por hacer merge: hay que pulsar un botón.
+
+1. GitHub → **Actions** → **Pasar a producción** → **Run workflow**, con la rama `develop`.
+2. En «confirmar», escribe `PRODUCCION` y pulsa **Run workflow**.
+
+El workflow ([`pasar-a-produccion.yml`](../.github/workflows/pasar-a-produccion.yml)) pasa el CI
+sobre `develop`, la lleva a `master` y despliega `master` en el servidor, que antes hace una copia
+de seguridad. `master` es siempre lo que hay publicado y no se toca a mano. Si `master` tuviera algo
+que no está en `develop`, se para y lo avisa: se publica justo lo que se ha probado.
+
+**Correcciones urgentes:** siguen el mismo camino (rama → PR a `develop` → botón).
+
+**Volver a la versión anterior:** el mismo botón, escribiendo en «version» el commit al que volver
+(sale en el resumen de cada paso a producción).
 
 ## Entorno local (resto de ramas)
 
@@ -54,8 +65,9 @@ datos completamente nueva» en [database-migrations.md](database-migrations.md).
 ## Cómo funciona el despliegue
 
 - [`.github/workflows/deploy.yml`](../.github/workflows/deploy.yml) se dispara con cada push a
-  `develop` o `master` (y a mano desde la pestaña Actions). Primero ejecuta el CI completo
-  y, si pasa, entra por SSH en el servidor del environment que toca.
+  `develop` (y a mano desde la pestaña Actions). Primero ejecuta el CI completo y, si pasa,
+  entra por SSH en el servidor de desarrollo. Producción usa el mismo paso de despliegue
+  ([`.github/actions/desplegar`](../.github/actions/desplegar/action.yml)), lanzado con el botón.
 - En el servidor se ejecuta [`scripts/deploy.sh`](../scripts/deploy.sh), tomado de la propia
   rama que se despliega. El script:
   1. comprueba que la rama es la del servidor (`DEPLOY_BRANCH` en su `.env.prod`), así
@@ -65,14 +77,21 @@ datos completamente nueva» en [database-migrations.md](database-migrations.md).
   4. construye y arranca los contenedores en el orden de [DOCKER_PRODUCTION.md](../DOCKER_PRODUCTION.md)
      (las migraciones se aplican solas al arrancar el servidor).
 - Hay unos segundos sin servicio mientras se recrea el contenedor del servidor.
-- El servidor de desarrollo añade `docker-compose.dev-server.yml`, que cambia Caddy por
-  [`Caddyfile.dev`](../Caddyfile.dev): la tienda pide usuario y contraseña y las dos webs
-  envían `X-Robots-Tag: noindex`. La API queda sin contraseña para que lleguen las
+- `SITE_ACCESS` ([`Caddyfile`](../Caddyfile)) decide quién ve la tienda: con `password` pide
+  usuario y contraseña y las dos webs envían `X-Robots-Tag: noindex`. En desarrollo es siempre
+  así (`docker-compose.dev-server.yml`). La API queda sin contraseña para que lleguen las
   notificaciones de Redsys.
+
+### Abrir la tienda al público
+
+Producción arranca con `SITE_ACCESS=password`. Para abrirla, en el servidor:
+
+1. En `.env.prod`, cambia a `SITE_ACCESS=public`.
+2. `docker compose -f docker-compose.prod.yml --env-file .env.prod up -d caddy`
 
 ### Volver a una versión anterior
 
-En el servidor, con un commit que ya esté en la rama:
+Con el botón (ver «Pasar a producción») o, en el servidor, con un commit que ya esté en la rama:
 
 ```bash
 cd /opt/ironsavage
@@ -115,7 +134,7 @@ Lo mismo para desarrollo y producción; cambian el `.env.prod` y los dominios.
 producción con 4 vCPU y 8 GB. Ubuntu 24.04 LTS.
 
 1. **DNS:** registros A/AAAA de los dos dominios del servidor apuntando a su IP. Por ejemplo:
-   - producción: `tienda.tudominio.es` y `api.tudominio.es`
+   - producción: `tudominio.es`, `www.tudominio.es` y `api.tudominio.es`
    - desarrollo: `dev.tudominio.es` y `api-dev.tudominio.es`
 2. **Docker** y git:
    ```bash
@@ -172,9 +191,12 @@ producción con 4 vCPU y 8 GB. Ubuntu 24.04 LTS.
 | `EMAIL_PROVIDER` | `dev`, o SMTP de pruebas (p. ej. Mailtrap) | `smtp` real |
 | `NEXT_PUBLIC_GA_ID` | vacío | ID real de GA4 |
 | `DEV_BASIC_AUTH_USER` / `DEV_BASIC_AUTH_HASH` | usuario y hash de la contraseña del equipo | no se usan |
+| `SITE_ACCESS` / `SITE_PASSWORD_USER` / `SITE_PASSWORD_HASH` | no se usan | `password` y sus datos hasta abrir; después, `public` |
+| `WWW_DOMAIN` | vacío | `www.` del dominio |
+| `INVOICE_STORE_*` | datos de prueba | datos fiscales reales, incluido el Registro Mercantil: sin ellos el servidor no arranca |
 | Secretos (`COOKIE_SECRET`, `DB_PASSWORD`, `SUPERADMIN_PASSWORD`, `REVALIDATION_SECRET`…) | propios | propios y **distintos** de desarrollo |
 
-El hash de la contraseña de desarrollo se genera con
+El hash de una contraseña se genera con
 `docker run --rm caddy:2-alpine caddy hash-password --plaintext 'la-contraseña'`, y en el
 `.env.prod` cada `$` se escribe `$$`.
 
@@ -203,21 +225,19 @@ En **cada uno**, añade estos secretos (Environment secrets):
 Mientras un environment no tenga estos secretos, el workflow se salta el despliegue con un
 aviso en vez de fallar.
 
-En `production`, además:
-- **Required reviewers:** añade a quien deba aprobar cada salida a producción.
-- **Deployment branches:** «Selected branches» → solo `master`.
+En `production`, además: **Deployment branches** → solo `develop`, porque el botón se lanza desde ella.
 
 En `development`: **Deployment branches** → solo `develop`.
 
 ### Protección de ramas
 
-Settings → Branches (o Rules → Rulesets) → una regla para `master` y otra para `develop`:
-- Require a pull request before merging.
-- Require status checks to pass → `Typecheck, tests, builds` (CI) y
-  `Build vendure + storefront images`.
-- Block force pushes y no permitir borrar la rama.
+Settings → Branches (o Rules → Rulesets):
+- `develop`: Require a pull request before merging, y Require status checks to pass →
+  `Typecheck, tests, builds` (CI) y `Build vendure + storefront images`.
+- `develop` y `master`: Block force pushes y no permitir borrar la rama.
+- `master` **no** puede exigir un PR: la actualiza el botón «Pasar a producción».
 
 ### Rama por defecto
 
-Puede seguir siendo `master`. Si se prefiere que los PR se abran contra `develop` por
-defecto, cámbiala a `develop` en Settings → General → Default branch.
+Tiene que ser `develop` (Settings → General → Default branch): GitHub solo enseña el botón
+«Pasar a producción» si el workflow está en la rama por defecto, y así los PR se abren contra ella.

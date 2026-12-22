@@ -1,5 +1,7 @@
 import { Logger } from '@vendure/core';
 
+import { getAppEnv } from './app-environment';
+
 const loggerCtx = 'ProductionSafety';
 
 /**
@@ -50,6 +52,23 @@ export function getAssetUrlPrefix(isDev: boolean): string | undefined {
     return prefix;
 }
 
+/** Valores de ejemplo de .env.prod.example: en una factura real serían datos falsos. */
+const EXAMPLE_INVOICE_VALUES = ['Tienda Suple', 'B00000000', 'Calle Ejemplo 1, 28001 Madrid, España', 'facturacion@example.com'];
+
+/**
+ * En producción no se arranca sin los datos fiscales de la empresa: sin ellos las
+ * facturas saldrían con «NIF/CIF PENDIENTE» sin ningún error, y una factura emitida
+ * no se puede corregir sin hacer otra rectificativa.
+ */
+export function assertInvoiceIdentity(env: NodeJS.ProcessEnv = process.env): void {
+    const missing = ['INVOICE_STORE_NAME', 'INVOICE_STORE_TAX_ID', 'INVOICE_STORE_ADDRESS', 'INVOICE_STORE_EMAIL', 'INVOICE_STORE_REGISTRY'].filter(
+        key => !env[key]?.trim() || EXAMPLE_INVOICE_VALUES.includes(env[key].trim()),
+    );
+    if (missing.length) {
+        throw new Error(`Refusing to start in production without the real company data for invoices: ${missing.join(', ')}.`);
+    }
+}
+
 /**
  * Comprobaciones no bloqueantes para el típico «se me olvidó cambiar un ajuste»
  * que rompe producción sin un error evidente: la app en modo producción con
@@ -62,6 +81,9 @@ export function getAssetUrlPrefix(isDev: boolean): string | undefined {
 export function runProductionSafetyChecks(isDev: boolean): void {
     if (isDev) {
         return;
+    }
+    if (getAppEnv() === 'production') {
+        assertInvoiceIdentity();
     }
     if (process.env.REDSYS_ENVIRONMENT !== 'production') {
         Logger.warn(
