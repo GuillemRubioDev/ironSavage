@@ -3,7 +3,8 @@ import { Link } from '@/platform/i18n/navigation';
 import {Button} from '@/components/ui/button';
 import {Lock} from 'lucide-react';
 import {Price} from '@/features/pricing/price';
-import {getTranslations} from 'next-intl/server';
+import {getLocale, getTranslations} from 'next-intl/server';
+import {formatDate} from '@/platform/i18n/format';
 import {FreeShippingBar} from '@/features/cart/free-shipping-bar';
 import {groupSurcharges, productsSubTotalWithTax} from '@/features/loyalty/redemption';
 import type {FreeShippingProgress} from '@/features/cart/free-shipping-progress';
@@ -11,6 +12,8 @@ import type {FreeShippingProgress} from '@/features/cart/free-shipping-progress'
 type ActiveOrder = {
     id: string;
     currencyCode: string;
+    /** Hasta cuándo guarda la tienda el pedido si no se termina ni se cambia. */
+    expiresAt?: string | null;
     subTotalWithTax: number;
     shipping: number;
     shippingWithTax: number;
@@ -122,6 +125,12 @@ export async function OrderSummary({activeOrder, redemptionSlot, freeShipping}: 
                     <Lock className="size-3" aria-hidden="true" />
                     <span>{t('secureCheckout')}</span>
                 </div>
+
+                {activeOrder.expiresAt && (
+                    <p className="mt-3 text-center text-xs text-brand-muted">
+                        {t('savedUntil', {date: formatDate(activeOrder.expiresAt, 'long', await getLocale())})}
+                    </p>
+                )}
 
                 <Button render={<Link href="/productos" />} nativeButton={false} variant="brand" className="mt-3 w-full">{t('continueShopping')}</Button>
             </div>

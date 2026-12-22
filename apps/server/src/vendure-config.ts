@@ -27,6 +27,7 @@ import { AthletesPlugin, athletePermission } from './plugins/athletes/athletes.p
 import { CustomerAccountsPlugin } from './plugins/customer-accounts/customer-accounts.plugin';
 import { bannerPermission } from './plugins/banners/banner.permission';
 import { TransactionalEmailPlugin } from './plugins/transactional-email/transactional-email.plugin';
+import { AbandonedOrdersPlugin } from './plugins/abandoned-orders/abandoned-orders.plugin';
 import { PriceDisplayPlugin } from './plugins/price-display/price-display.plugin';
 import { PosixAssetNamingStrategy } from './posix-asset-naming-strategy';
 import { WebpAssetPreviewStrategy } from './webp-asset-preview-strategy';
@@ -330,5 +331,7 @@ export const config: VendureConfig = {
         LegalAcceptancePlugin,
         // Canarias, Ceuta y Melilla fuera del IVA + métodos de envío por territorio.
         SpainTerritoriesPlugin,
+        // Borrado diario de los pedidos sin terminar con 30 días sin cambios.
+        AbandonedOrdersPlugin,
     ],
 };

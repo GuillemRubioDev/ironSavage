@@ -50,10 +50,7 @@ export class EmailService {
         const orderId = 'orderId' in job ? job.orderId : undefined;
 
         if (orderId && !options?.skipDedupCheck) {
-            const alreadySent = await this.connection
-                .getRepository(ctx, EmailLog)
-                .findOne({ where: { type: job.type, orderId, success: true } });
-            if (alreadySent) {
+            if (await this.wasSentForOrder(ctx, job.type, orderId)) {
                 Logger.info(`Skipping "${job.type}" for order ${orderId} — already sent`, loggerCtx);
                 return { success: true };
             }
@@ -83,6 +80,12 @@ export class EmailService {
 
         await this.recordAttempt(ctx, job, orderId, result);
         return result;
+    }
+
+    /** Si ya salió bien un email de ese tipo para el pedido. */
+    async wasSentForOrder(ctx: RequestContext, type: EmailJob['type'], orderId: string): Promise<boolean> {
+        const log = await this.connection.getRepository(ctx, EmailLog).findOne({ where: { type, orderId, success: true } });
+        return !!log;
     }
 
     private async recordAttempt(

@@ -1,0 +1,58 @@
+name: Desplegar en un servidor
+description: >-
+  Entra por SSH en el servidor y ejecuta scripts/deploy.sh. Lo usan deploy.yml (desarrollo) y
+  pasar-a-produccion.yml, para que los dos desplieguen exactamente igual. Ver docs/despliegue.md.
+
+inputs:
+  rama:
+    description: Rama que despliega ese servidor (develop o master)
+    required: true
+  sha:
+    description: Commit exacto, que debe estar en esa rama
+    required: true
+  host:
+    required: true
+  user:
+    required: true
+  path:
+    required: true
+  port:
+    required: false
+    default: "22"
+  ssh_key:
+    required: true
+  known_hosts:
+    description: Huella fija del servidor (salida de `ssh-keyscan`)
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: Preparar clave SSH
+      shell: bash
+      env:
+        DEPLOY_SSH_KEY: ${{ inputs.ssh_key }}
+        DEPLOY_KNOWN_HOSTS: ${{ inputs.known_hosts }}
+      run: |
+        install -m 700 -d ~/.ssh
+        printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/deploy_key
+        chmod 600 ~/.ssh/deploy_key
+        # Sin la huella fija se rechaza la conexión, para no entregar nunca la
+        # clave a un servidor suplantado.
+        printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
+        chmod 644 ~/.ssh/known_hosts
+
+    - name: Ejecutar scripts/deploy.sh en el servidor
+      shell: bash
+      env:
+        HOST: ${{ inputs.host }}
+        USUARIO: ${{ inputs.user }}
+        RUTA: ${{ inputs.path }}
+        PUERTO: ${{ inputs.port }}
+        RAMA: ${{ inputs.rama }}
+        SHA: ${{ inputs.sha }}
+      run: |
+        ssh -i ~/.ssh/deploy_key -p "$PUERTO" \
+          -o StrictHostKeyChecking=yes -o BatchMode=yes -o ServerAliveInterval=30 \
+          "$USUARIO@$HOST" \
+          "cd '$RUTA' && git fetch --prune origin && git show 'origin/$RAMA:scripts/deploy.sh' > .deploy.sh && bash .deploy.sh '$RAMA' '$SHA'"

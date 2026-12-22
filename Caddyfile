@@ -4,6 +4,14 @@
 # públicos (p. ej. localhost, *.localhost) usan automáticamente la CA interna de
 # Caddy. No hace falta otra configuración para desarrollo; ver DOCKER_PRODUCTION.md.
 #
+# Lo usan los dos servidores. SITE_ACCESS decide quién ve la tienda:
+#   - public (por defecto): cualquiera.
+#   - password: pide usuario y contraseña (BASIC_AUTH_*) y oculta las dos webs a los
+#     buscadores. Siempre en desarrollo, y en producción hasta la apertura.
+# La API nunca lleva contraseña: Redsys tiene que poder enviar sus notificaciones a
+# /payments/redsys/notify, las imágenes salen de /assets y el panel ya tiene su
+# propio inicio de sesión.
+#
 # {$VAR} es la sustitución de variables de entorno del propio Caddyfile; se
 # resuelve con el `environment:` del servicio `caddy` en docker-compose.prod.yml.
 
@@ -32,8 +40,33 @@
 	}
 }
 
+# Sin restricciones: no añaden nada.
+(store_public) {
+}
+
+(api_public) {
+}
+
+(store_password) {
+	header X-Robots-Tag "noindex, nofollow"
+	basic_auth {
+		{$BASIC_AUTH_USER} {$BASIC_AUTH_HASH}
+	}
+}
+
+(api_password) {
+	header X-Robots-Tag "noindex, nofollow"
+}
+
+# Solo producción: www lleva al dominio principal. Sin WWW_DOMAIN queda una dirección
+# local que no pide certificado.
+{$WWW_DOMAIN:http://www.localhost} {
+	redir https://{$PUBLIC_DOMAIN}{uri} permanent
+}
+
 {$PUBLIC_DOMAIN} {
 	import common_headers
+	import store_{$SITE_ACCESS:public}
 	# Registro de accesos por stdout (se ve con `docker logs caddy`). Es el único
 	# sitio donde se ve un 502 (storefront o vendure-server caídos), porque la
 	# petición nunca llega a ellos. El filtro `query` quita el parámetro `token`
@@ -54,6 +87,7 @@
 
 {$API_DOMAIN} {
 	import common_headers
+	import api_{$SITE_ACCESS:public}
 	log {
 		format filter {
 			wrap console

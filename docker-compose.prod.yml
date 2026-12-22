@@ -240,6 +240,11 @@ services:
       PUBLIC_DOMAIN: ${PUBLIC_DOMAIN}
       API_DOMAIN: ${API_DOMAIN}
       CADDY_EMAIL: ${CADDY_EMAIL}
+      WWW_DOMAIN: ${WWW_DOMAIN:-http://www.localhost}
+      # public | password (ver Caddyfile). El hash, con cada `$` escrito `$$` en .env.prod.
+      SITE_ACCESS: ${SITE_ACCESS:-public}
+      BASIC_AUTH_USER: ${SITE_PASSWORD_USER:-}
+      BASIC_AUTH_HASH: ${SITE_PASSWORD_HASH:-}
     ports:
       - "80:80"
       - "443:443"

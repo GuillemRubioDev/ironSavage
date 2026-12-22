@@ -46,6 +46,7 @@
     "points": "Puntos",
     "backToOrders": "Volver a pedidos",
     "order": "Pedido {code}",
+    "unpaidUntil": "Este pedido está sin pagar. Si no lo terminas, se borrará a partir del {date}.",
     "placedOn": "Realizado el {date}",
     "orderItems": "Artículos del pedido",
     "orderSummary": "Resumen del pedido",
