@@ -13,17 +13,48 @@ msgstr ""
 "Language-Team: \n"
 "Plural-Forms: \n"
 
+#: src/plugins/order-tools/dashboard/pending-orders-widget.tsx
+msgid "Print sheet"
+msgstr "Imprimir hoja"
+
 #: src/plugins/order-tools/dashboard/print-shipping-labels-bulk-action.tsx
 msgid "Print shipping labels"
 msgstr "Imprimir etiquetas de envío"
 
-#: src/plugins/order-tools/dashboard/print-daily-orders-button.tsx
-msgid "Today's orders"
-msgstr "Pedidos de hoy"
+
+#: src/plugins/order-tools/dashboard/pending-orders-widget.tsx
+msgid "orders to prepare"
+msgstr "pedidos por preparar"
+
+#: src/plugins/order-tools/dashboard/pending-orders-widget.tsx
+msgid "No pending orders: everything paid has been shipped."
+msgstr "No hay pedidos pendientes: todo lo pagado ya ha salido."
 
 #: src/plugins/order-tools/dashboard/print-shipping-label-button.tsx
 msgid "Print shipping label"
 msgstr "Imprimir etiqueta de envío"
+
+#: src/plugins/order-tools/dashboard/pending-orders-widget.tsx
+msgid "Paid and not shipped yet, from any day"
+msgstr "Pagados y aún sin enviar, de cualquier día"
+
+#: src/plugins/order-tools/dashboard/pending-orders-widget.tsx
+msgid "order to prepare"
+msgstr "pedido por preparar"
+
+#. placeholder {0}: oldest.code
+#: src/plugins/order-tools/dashboard/pending-orders-widget.tsx
+msgid "Oldest: {0}, paid {oldestText}"
+msgstr "El más antiguo: {0}, pagado {oldestText}"
+
+#: src/plugins/order-tools/dashboard/pending-orders-widget.tsx
+msgid "{days} days ago"
+msgstr "hace {days} días"
+
+#: src/plugins/order-tools/dashboard/pending-orders-button.tsx
+#: src/plugins/order-tools/dashboard/pending-orders-widget.tsx
+msgid "Pending orders"
+msgstr "Pedidos pendientes"
 
 #. js-lingui-explicit-id
 #: src/plugins/order-tools/dashboard/order-state-translations.ts
@@ -39,3 +70,24 @@ msgstr "Pago confirmado"
 #: src/plugins/order-tools/dashboard/order-state-translations.ts
 msgid "orderState.ReadyToShip"
 msgstr "Pedido preparado"
+
+#. js-lingui-explicit-id
+#: src/plugins/order-tools/dashboard/pending-orders-widget.tsx
+msgid "Pending orders"
+msgstr "Pedidos pendientes"
+
+#: src/plugins/order-tools/dashboard/pending-orders-widget.tsx
+msgid "Loading…"
+msgstr "Cargando…"
+
+#: src/plugins/order-tools/dashboard/pending-orders-widget.tsx
+msgid "yesterday"
+msgstr "ayer"
+
+#: src/plugins/order-tools/dashboard/pending-orders-widget.tsx
+msgid "See list"
+msgstr "Ver lista"
+
+#: src/plugins/order-tools/dashboard/pending-orders-widget.tsx
+msgid "today"
+msgstr "hoy"

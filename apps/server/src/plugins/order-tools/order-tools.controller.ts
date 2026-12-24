@@ -3,7 +3,6 @@ import type { Response } from 'express';
 import { Ctx, Permission, RequestContext } from '@vendure/core';
 
 import { OrderToolsService } from './order-tools.service';
-import { ORDER_STATES_TO_PREPARE } from './warehouse-order-process';
 
 /**
  * REST simple (no GraphQL) para que un `window.open(url)` desde el dashboard abra
@@ -27,20 +26,18 @@ export class OrderToolsController {
         res.send(this.orderToolsService.renderShippingLabelsPage(orders));
     }
 
-    @Get('daily-orders')
-    async dailyOrders(
-        @Ctx() ctx: RequestContext,
-        @Query('date') dateParam: string | undefined,
-        @Query('state') state: string | undefined,
-        @Res() res: Response,
-    ): Promise<void> {
+    /**
+     * Hoja con todos los pedidos pagados sin enviar, de cualquier día. `daily-orders`
+     * era la dirección antigua (solo los del día); se mantiene por si alguien la tenía
+     * guardada y ahora enseña lo mismo.
+     */
+    @Get(['pending-orders', 'daily-orders'])
+    async pendingOrders(@Ctx() ctx: RequestContext, @Res() res: Response): Promise<void> {
         this.assertCanReadOrders(ctx);
-        const day = dateParam ? new Date(dateParam) : new Date();
-        // Por defecto: todos los pedidos pagados aún sin enviar (pagado, preparando, preparado).
-        const orders = await this.orderToolsService.getOrdersForDay(ctx, day, state ? [state] : [...ORDER_STATES_TO_PREPARE]);
+        const orders = await this.orderToolsService.getPendingOrders(ctx);
         const methodNames = await this.orderToolsService.resolveShippingMethodNames(ctx, orders);
         res.setHeader('Content-Type', 'text/html; charset=utf-8');
-        res.send(this.orderToolsService.renderDailyOrdersPage(orders, day, methodNames));
+        res.send(this.orderToolsService.renderPendingOrdersPage(orders, methodNames, new Date()));
     }
 
     private assertCanReadOrders(ctx: RequestContext): void {

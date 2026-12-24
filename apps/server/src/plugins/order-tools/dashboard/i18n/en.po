@@ -13,17 +13,48 @@ msgstr ""
 "Language-Team: \n"
 "Plural-Forms: \n"
 
+#: src/plugins/order-tools/dashboard/pending-orders-widget.tsx
+msgid "Print sheet"
+msgstr "Print sheet"
+
 #: src/plugins/order-tools/dashboard/print-shipping-labels-bulk-action.tsx
 msgid "Print shipping labels"
 msgstr "Print shipping labels"
 
-#: src/plugins/order-tools/dashboard/print-daily-orders-button.tsx
-msgid "Today's orders"
-msgstr "Today's orders"
+
+#: src/plugins/order-tools/dashboard/pending-orders-widget.tsx
+msgid "orders to prepare"
+msgstr "orders to prepare"
+
+#: src/plugins/order-tools/dashboard/pending-orders-widget.tsx
+msgid "No pending orders: everything paid has been shipped."
+msgstr "No pending orders: everything paid has been shipped."
 
 #: src/plugins/order-tools/dashboard/print-shipping-label-button.tsx
 msgid "Print shipping label"
 msgstr "Print shipping label"
+
+#: src/plugins/order-tools/dashboard/pending-orders-widget.tsx
+msgid "Paid and not shipped yet, from any day"
+msgstr "Paid and not shipped yet, from any day"
+
+#: src/plugins/order-tools/dashboard/pending-orders-widget.tsx
+msgid "order to prepare"
+msgstr "order to prepare"
+
+#. placeholder {0}: oldest.code
+#: src/plugins/order-tools/dashboard/pending-orders-widget.tsx
+msgid "Oldest: {0}, paid {oldestText}"
+msgstr "Oldest: {0}, paid {oldestText}"
+
+#: src/plugins/order-tools/dashboard/pending-orders-widget.tsx
+msgid "{days} days ago"
+msgstr "{days} days ago"
+
+#: src/plugins/order-tools/dashboard/pending-orders-button.tsx
+#: src/plugins/order-tools/dashboard/pending-orders-widget.tsx
+msgid "Pending orders"
+msgstr "Pending orders"
 
 #. js-lingui-explicit-id
 #: src/plugins/order-tools/dashboard/order-state-translations.ts
@@ -39,3 +70,24 @@ msgstr "Payment settled"
 #: src/plugins/order-tools/dashboard/order-state-translations.ts
 msgid "orderState.ReadyToShip"
 msgstr "Ready to ship"
+
+#. js-lingui-explicit-id
+#: src/plugins/order-tools/dashboard/pending-orders-widget.tsx
+msgid "Pending orders"
+msgstr "Pending orders"
+
+#: src/plugins/order-tools/dashboard/pending-orders-widget.tsx
+msgid "Loading…"
+msgstr "Loading…"
+
+#: src/plugins/order-tools/dashboard/pending-orders-widget.tsx
+msgid "yesterday"
+msgstr "yesterday"
+
+#: src/plugins/order-tools/dashboard/pending-orders-widget.tsx
+msgid "See list"
+msgstr "See list"
+
+#: src/plugins/order-tools/dashboard/pending-orders-widget.tsx
+msgid "today"
+msgstr "today"

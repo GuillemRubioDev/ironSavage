@@ -46,8 +46,11 @@ El plazo está en `apps/server/src/plugins/abandoned-orders/constants.ts`.
 4. En «Detalles de cumplimiento», marca el envío como **Enviado** → el pedido pasa solo a «Enviado».
 5. Cuando llegue, marca el envío como **Entregado** → el pedido pasa solo a «Entregado».
 
-La hoja **«Pedidos de hoy»** (botón en la lista de pedidos) lista los pedidos del día que están pagados y aún no
-se han enviado: pago confirmado, preparando o preparado.
+El botón **«Pedidos pendientes»** de la lista de pedidos abre una hoja imprimible con **todos** los pedidos
+pagados que aún no se han enviado (pago confirmado, preparando o preparado), de cualquier día, del más antiguo al
+más nuevo. El botón lleva el número de pendientes (en rojo si hay alguno) y la página de inicio tiene un recuadro
+con el mismo número y el pedido más antiguo. En la lista de pedidos, cada fila tiene un color de fondo según su
+estado (`order-state-colors.ts`); la hoja usa los mismos colores.
 
 ## Corregir errores
 
