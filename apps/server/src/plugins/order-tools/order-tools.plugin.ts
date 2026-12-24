@@ -13,9 +13,10 @@ import { warehouseOrderProcess } from './warehouse-order-process';
  * - Una etiqueta de envío imprimible por pedido (`GET /order-tools/shipping-labels?orders=<id,id,...>`),
  *   desde un botón en la ficha del pedido y como acción masiva en la lista de
  *   pedidos (seleccionar varios pedidos pagados e imprimir todas sus etiquetas).
- * - Una hoja imprimible de «pedidos para preparar hoy» (`GET /order-tools/daily-orders?date=YYYY-MM-DD`),
- *   con los productos y cantidades, dirección y método de envío de cada pedido
- *   pagado, desde un botón en la lista de pedidos.
+ * - Una hoja imprimible con todos los pedidos pendientes de enviar, de cualquier día
+ *   (`GET /order-tools/pending-orders`), con fecha de pago, productos y cantidades,
+ *   dirección y método de envío, desde el botón «Pedidos pendientes» de la lista de
+ *   pedidos. El botón y el widget de la página de inicio enseñan cuántos hay.
  * - Los pasos de almacén del proceso de pedido: «Preparando pedido»
  *   (InPreparation) y «Pedido preparado» (ReadyToShip), entre el pago y el envío;
  *   ver warehouse-order-process.ts.

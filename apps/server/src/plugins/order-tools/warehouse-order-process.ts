@@ -81,5 +81,5 @@ declare module '@vendure/core/dist/service/helpers/order-state-machine/order-sta
     }
 }
 
-/** Estados que siguen apareciendo en la hoja de «pedidos de hoy» del almacén (pagados, aún sin enviar). */
+/** Pedidos pendientes del almacén: pagados y aún sin enviar (hoja, botón y widget de pendientes). */
 export const ORDER_STATES_TO_PREPARE = ['PaymentSettled', 'InPreparation', 'ReadyToShip'] as const;
