@@ -3,6 +3,7 @@ import { Link } from '@/platform/i18n/navigation';
 import {Button} from '@/components/ui/button';
 import {Price} from '@/features/pricing/price';
 import {QuantityControl} from './quantity-control';
+import {maxOrderable} from '@/features/products/stock';
 import {getTranslations} from 'next-intl/server';
 import {ShoppingBag} from 'lucide-react';
 
@@ -20,6 +21,7 @@ type ActiveOrder = {
             id: string;
             name: string;
             sku: string;
+            stockLevel: string;
             product: {
                 name: string;
                 slug: string;
@@ -91,7 +93,7 @@ export async function CartItems({activeOrder}: { activeOrder: ActiveOrder | null
                         </p>
 
                         <div className="flex items-center gap-3 mt-4">
-                            <QuantityControl lineId={line.id} quantity={line.quantity} productName={line.productVariant.name}/>
+                            <QuantityControl lineId={line.id} quantity={line.quantity} productName={line.productVariant.name} maxQuantity={maxOrderable(line.productVariant.stockLevel)}/>
 
                             <div className="sm:hidden ml-auto">
                                 <p className="font-mono font-semibold text-lg tabular-nums">

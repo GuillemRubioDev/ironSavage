@@ -13,9 +13,11 @@ interface QuantityControlProps {
     quantity: number;
     /** Para los nombres accesibles de los botones («Eliminar Whey Protein del carrito»). */
     productName: string;
+    /** Lo máximo que se puede pedir de esta variante (lo que queda vendible, tope 99). */
+    maxQuantity: number;
 }
 
-export function QuantityControl({lineId, quantity, productName}: QuantityControlProps) {
+export function QuantityControl({lineId, quantity, productName, maxQuantity}: QuantityControlProps) {
     const t = useTranslations('Cart');
     const router = useRouter();
     const [isPending, startTransition] = useTransition();
@@ -74,8 +76,8 @@ export function QuantityControl({lineId, quantity, productName}: QuantityControl
                     variant="ghost"
                     size="icon"
                     className="h-9 w-9 rounded-full transition-all duration-200 hover:bg-background"
-                    disabled={isPending}
-                    onClick={() => handleAdjust(quantity + 1)}
+                    disabled={isPending || quantity >= maxQuantity}
+                    onClick={() => handleAdjust(Math.min(maxQuantity, quantity + 1))}
                     aria-label={t('increaseQuantity', {name: productName})}
                 >
                     <Plus className="h-4 w-4" aria-hidden="true"/>

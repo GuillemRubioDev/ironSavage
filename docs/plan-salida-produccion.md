@@ -128,7 +128,7 @@ En develop se usa el mismo SMTP con `EMAIL_STORE_NAME=Iron Savage (PRUEBAS)`: se
 |---|---|---|
 | La web o la API no responden | UptimeRobot (gratis, desde fuera: avisa aunque el servidor esté muerto) | Por hacer |
 | Pago de Redsys con importe distinto, error en la notificación, email que no sale, factura que no se genera | La propia tienda (plugin nuevo de avisos, con un límite para no inundar el buzón) | Por desarrollar |
-| La copia nocturna falla, el disco pasa del 85 % o un contenedor se cae | Script del servidor por cron | Por hacer |
+| La copia nocturna falla, el disco pasa del 70 %, Docker cambia de almacenamiento o un contenedor se cae | Workflow «Vigilar servidores» de GitHub, cada mañana (`scripts/vigilar.sh`); avisa GitHub por correo | Hecho (26/12) |
 | Un despliegue falla | GitHub (notificaciones de la organización) | Al traspasar el repo |
 | El certificado HTTPS no se renueva | Let's Encrypt (`CADDY_EMAIL=serviciotecnico@`) | Al montar producción |
 

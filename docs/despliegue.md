@@ -101,6 +101,85 @@ cd /opt/ironsavage
 Las migraciones de base de datos no se deshacen solas: si el problema es una migración,
 restaura la copia previa al despliegue con `scripts/restore.sh` (ver `backups/postgres/`).
 
+## Revisión diaria de los servidores
+
+El workflow **Vigilar servidores** (`.github/workflows/vigilar-servidores.yml`) entra
+cada mañana en los dos servidores y ejecuta `scripts/vigilar.sh`. Solo mira, no cambia
+nada. Si algo no está bien, sale en rojo en Actions y GitHub manda un correo. También se
+puede lanzar cuando quieras: Actions → Vigilar servidores → Run workflow.
+
+| Aviso | Qué significa | Qué hacer |
+|---|---|---|
+| Disco por encima del 70 % | Queda poco margen para compilar los próximos despliegues | «Disco lleno», abajo |
+| Almacenamiento de Docker que no es overlay2 | El servidor acumulará restos de cada compilación | «Almacenamiento de Docker», abajo |
+| Caché de compilación de 3 GB o más | Un despliegue falló a medias o la limpieza no funciona | `docker builder prune -af` como `deploy` y mira el último despliegue en Actions |
+| Un servicio no está arrancado o no está sano | La tienda o una parte de ella está caída | `docker compose -f docker-compose.prod.yml --env-file .env.prod ps` y `... logs --tail 100 <servicio>` |
+| No hay copia de las últimas 26 horas (producción) | La copia nocturna de las 3:30 falló | Mira `backups/backup.log` y lanza `bash scripts/backup.sh` a mano |
+
+Además, cada despliegue termina en rojo si al acabar la caché de compilación no se ha
+vaciado o el disco pasa del 70 %, aunque la versión nueva ya esté publicada.
+
+### Disco lleno
+
+Un despliegue que se queda sin disco **no tumba la tienda**: `deploy.sh` compila la
+versión nueva antes de sustituir la que funciona, y si falla se queda la anterior. Lo
+que se para es publicar versiones nuevas.
+
+1. Como `deploy`, en `/opt/ironsavage`: `df -h /` y `docker system df`.
+2. Si la caché de compilación (`Build Cache`) es grande: `docker builder prune -af`.
+3. Comprueba el almacenamiento de Docker (siguiente apartado): con el de containerd, lo
+   que ocupa no sale en `docker system df` y hay que mirarlo con
+   `sudo du -sh /var/lib/containerd`.
+4. Si con todo limpio sigue por encima del 70 %, toca ampliar el disco del servidor.
+
+### Almacenamiento de Docker
+
+Los servidores tienen que usar el almacenamiento **clásico de Docker (overlay2)**.
+Docker 29 instala por defecto el de containerd, y con él cada compilación deja restos
+que `docker builder prune` y `docker image prune` no ven: en diciembre de 2026 llegaron
+a 21 GB y llenaron el disco de desarrollo. `deploy.sh` se niega a desplegar si no es
+overlay2 (la versión publicada sigue funcionando).
+
+Comprobarlo: `docker info -f '{{.Driver}}'` tiene que decir `overlay2`.
+
+**En un servidor nuevo**, justo después de instalar Docker (paso 2 de «Preparar un
+servidor»):
+
+```bash
+echo '{"features": {"containerd-snapshotter": false}}' > /etc/docker/daemon.json
+systemctl restart docker
+```
+
+**En un servidor que ya tiene la tienda funcionando** (con `sudo`; la tienda se para un
+par de minutos; los volúmenes con la base de datos, las imágenes subidas y los
+certificados no se tocan):
+
+```bash
+cd /opt/ironsavage
+# 1. Copia de la base de datos y de las imágenes de Docker que están funcionando
+mkdir -p /var/tmp/migracion
+docker compose -f docker-compose.prod.yml --env-file .env.prod exec -T postgres \
+  pg_dump -U vendure -Fc vendure > /var/tmp/migracion/vendure.dump
+docker save -o /var/tmp/migracion/imagenes.tar \
+  tienda-suple-prod-vendure-server tienda-suple-prod-vendure-worker \
+  tienda-suple-prod-storefront caddy:2-alpine postgres:16-alpine
+# 2. Cambiar el almacenamiento y reiniciar Docker (los contenedores desaparecen)
+echo '{"features": {"containerd-snapshotter": false}}' > /etc/docker/daemon.json
+systemctl restart docker
+# 3. Cargar las imágenes y arrancar otra vez (en desarrollo, añade
+#    -f docker-compose.dev-server.yml después del primer -f)
+docker load -i /var/tmp/migracion/imagenes.tar
+sudo -u deploy docker compose -f docker-compose.prod.yml --env-file .env.prod up -d
+# 4. Cuando todo esté sano, vaciar el almacenamiento antiguo de containerd
+for ns in moby moby_history; do
+  for l in $(ctr -n $ns leases ls -q); do ctr -n $ns leases rm "$l"; done
+done
+for i in $(ctr -n moby images ls -q); do ctr -n moby images rm "$i"; done
+du -sh /var/lib/containerd   # debería quedar en unos pocos MB
+```
+
+Borra `/var/tmp/migracion` cuando hayas comprobado que la tienda funciona.
+
 ## Conectar a la base de datos de desarrollo (DBeaver, psql…)
 
 En el servidor de desarrollo, Postgres escucha en `127.0.0.1:5432`: solo es accesible desde el
@@ -140,6 +219,11 @@ producción con 4 vCPU y 8 GB. Ubuntu 24.04 LTS.
    ```bash
    curl -fsSL https://get.docker.com | sh
    apt-get install -y git
+   # Almacenamiento clásico de Docker: el de containerd acumula restos de cada
+   # compilación hasta llenar el disco (ver «Almacenamiento de Docker»).
+   echo '{"features": {"containerd-snapshotter": false}}' > /etc/docker/daemon.json
+   systemctl restart docker
+   docker info -f '{{.Driver}}'   # tiene que decir overlay2
    ```
 3. **Usuario de despliegue** (sin contraseña, solo con clave):
    ```bash

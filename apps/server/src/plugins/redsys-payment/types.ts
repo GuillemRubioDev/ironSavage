@@ -5,6 +5,8 @@ export interface RedsysConfig {
     environment: 'test' | 'production';
     notificationUrl: string;
     storefrontUrl: string;
+    /** Nombre que sale en la pantalla de pago de Redsys (REDSYS_MERCHANT_NAME, por defecto «Iron Savage»). */
+    merchantName: string;
 }
 
 /**

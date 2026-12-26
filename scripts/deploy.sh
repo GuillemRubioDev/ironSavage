@@ -10,14 +10,18 @@
 # Qué hace, en orden:
 #   1. Comprueba que la rama es la que le toca a este servidor (DEPLOY_BRANCH del
 #      .env.prod): el servidor de producción nunca despliega develop, ni al revés.
-#   1b. Limpia la caché de compilación e imágenes sin uso de Docker (también al
-#      final) y se para si aun así quedan menos de 8 GB libres para compilar.
+#   1b. Comprueba que Docker usa el almacenamiento clásico (overlay2), limpia la
+#      caché de compilación e imágenes sin uso (también al final) y se para si aun
+#      así quedan menos de 8 GB libres para compilar.
 #   2. En producción, hace copia de seguridad con scripts/backup.sh antes de tocar
 #      nada (las migraciones se aplican solas al arrancar el servidor nuevo).
 #   3. Deja el repositorio exactamente en ese commit.
 #   4. Construye y arranca los contenedores en el orden que exige el storefront
 #      (ver DOCKER_PRODUCTION.md): primero postgres + servidor + worker, espera a que
 #      el servidor esté sano, luego compila el storefront contra él y arranca el resto.
+#   5. Limpia otra vez y termina con error si el disco no ha quedado limpio (caché
+#      de compilación vacía y disco por debajo del 70 %), aunque la tienda ya esté
+#      actualizada, para que se vea en rojo en GitHub.
 #
 # Configuración (en el .env.prod de cada servidor, que nunca se sube al repo):
 #   DEPLOY_ENV      production | development
@@ -63,7 +67,10 @@ if [ "${DEPLOY_FROM_COPY:-}" != "1" ]; then
     cp "$0" "$SELF_COPY"
     DEPLOY_FROM_COPY=1 DEPLOY_REPO_DIR="$REPO_DIR" exec bash "$SELF_COPY" "$@"
 fi
-trap 'rm -f "$0"' EXIT
+# Marca de despliegue en curso: la revisión diaria (scripts/vigilar.sh) no da la
+# alarma mientras se compila, cuando la caché y los contenedores están a medias.
+date +%s > "$REPO_DIR/.deploy-en-curso"
+trap 'rm -f "$0" "$REPO_DIR/.deploy-en-curso"' EXIT
 
 [ -f "$ENV_FILE" ] || fail "No existe $ENV_FILE en $REPO_DIR (ver .env.prod.example y docs/despliegue.md)."
 
@@ -110,7 +117,21 @@ clean_docker() {
     docker builder prune -af >/dev/null
     docker container prune -f >/dev/null
     docker image prune -af >/dev/null
+    # El historial de compilaciones (`docker buildx history`) también guarda datos de
+    # cada build; con versiones antiguas de buildx el comando no existe y se ignora.
+    docker buildx history rm --all >/dev/null 2>&1 || true
 }
+
+# --- Almacenamiento de Docker: tiene que ser el clásico (overlay2) ---
+# Docker 29 instala por defecto el almacenamiento de containerd. Con él, cada build
+# deja restos que `docker builder prune` y `docker image prune` no ven ni borran: en
+# diciembre de 2026 llegaron a 21 GB y llenaron el disco de desarrollo. Con overlay2,
+# la limpieza de clean_docker deja el disco como estaba. Se comprueba antes de tocar
+# nada; cómo cambiarlo: «Almacenamiento de Docker» en docs/despliegue.md.
+DOCKER_DRIVER="$(docker info -f '{{.Driver}}' 2>/dev/null || echo desconocido)"
+if [ "$DOCKER_DRIVER" != "overlay2" ] || docker info -f '{{json .DriverStatus}}' 2>/dev/null | grep -q containerd; then
+    fail "Docker usa el almacenamiento «$DOCKER_DRIVER» (containerd), que acumula restos de cada compilación hasta llenar el disco. Cámbialo a overlay2 antes de desplegar: «Almacenamiento de Docker» en docs/despliegue.md. La versión publicada sigue funcionando."
+fi
 
 # Espacio libre en GB en el disco de Docker (el raíz en estos servidores).
 free_gb() {
@@ -183,3 +204,18 @@ log "Espacio libre tras el despliegue: $(free_gb) GB"
 
 echo "$SHA" > .deployed-sha
 log "Despliegue terminado: $BRANCH @ $SHA"
+
+# --- 6. Disco tras el despliegue ---
+# La versión nueva ya está publicada. Si el disco no ha quedado limpio, el despliegue
+# termina con error para que salga en rojo en GitHub (y llegue el correo) mucho antes
+# de que falte sitio para compilar.
+DISK_ALERT_PCT=70
+disk_pct="$(df --output=pcent / | tail -1 | tr -dc '0-9')"
+cache_size="$(docker system df --format '{{.Type}} {{.Size}}' | awk '$1 == "Build" {print $3}')"
+log "Disco al ${disk_pct} %; caché de compilación: ${cache_size:-0B}"
+case "${cache_size:-0B}" in
+    *GB|*TB) fail "Despliegue hecho y la tienda funciona, pero la caché de compilación no se ha vaciado (${cache_size}). Revisa «Disco lleno» en docs/despliegue.md." ;;
+esac
+if [ "$disk_pct" -gt "$DISK_ALERT_PCT" ]; then
+    fail "Despliegue hecho y la tienda funciona, pero el disco está al ${disk_pct} % (aviso por encima del ${DISK_ALERT_PCT} %). Revisa «Disco lleno» en docs/despliegue.md."
+fi

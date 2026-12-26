@@ -58,13 +58,15 @@ const LEGACY_SPAIN_ZONE_NAME = 'Spain';
 const LEGACY_STANDARD_TAX_CATEGORY_NAME = 'Standard';
 /**
  * Categorías de IVA españolas y su tipo en península y Baleares. Cuál usa cada
- * producto se elige por variante en el dashboard (por defecto, General). El tipo
- * de cada producto lo confirma la gestoría; los complementos alimenticios suelen
- * ir al «Reducido» (10 %).
+ * producto se elige por variante en el dashboard. La predeterminada es «Reducido»
+ * (10 %), la de los suplementos y preparados alimenticios, que son casi todo el
+ * catálogo: así las variantes nuevas ya salen con su IVA y solo hay que cambiar a
+ * «General» los accesorios (shakers, ropa). El tipo de cada producto lo confirma la
+ * gestoría.
  */
 const TAX_CATEGORIES = [
-    { name: 'General', rate: 21, isDefault: true },
-    { name: 'Reducido', rate: 10, isDefault: false },
+    { name: 'General', rate: 21, isDefault: false },
+    { name: 'Reducido', rate: 10, isDefault: true },
     { name: 'Superreducido', rate: 4, isDefault: false },
 ];
 const STANDARD_TAX_RATE_PERCENT = 21;
@@ -193,7 +195,12 @@ async function ensureTaxCategories(ctx: RequestContext, service: TaxCategoryServ
     for (const def of TAX_CATEGORIES) {
         let category = items.find(c => c.name === def.name);
         if (category) {
-            Logger.info(`Tax category "${def.name}" already exists — reusing.`, loggerCtx);
+            if (category.isDefault !== def.isDefault) {
+                await service.update(ctx, { id: category.id, isDefault: def.isDefault });
+                Logger.info(`Tax category "${def.name}": isDefault → ${def.isDefault}.`, loggerCtx);
+            } else {
+                Logger.info(`Tax category "${def.name}" already exists — reusing.`, loggerCtx);
+            }
         } else {
             category = await service.create(ctx, { name: def.name, isDefault: def.isDefault });
             Logger.info(`Created tax category "${def.name}".`, loggerCtx);

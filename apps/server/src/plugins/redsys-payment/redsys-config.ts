@@ -24,6 +24,7 @@ export function getRedsysConfig(): RedsysConfig {
         environment,
         notificationUrl: requireEnv('REDSYS_NOTIFICATION_URL'),
         storefrontUrl: requireEnv('STOREFRONT_URL').replace(/\/$/, ''),
+        merchantName: process.env.REDSYS_MERCHANT_NAME?.trim() || 'Iron Savage',
     };
     return cached;
 }

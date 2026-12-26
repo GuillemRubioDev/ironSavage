@@ -104,6 +104,96 @@ index 4fc82de..ca93bb8 100644
                      cell: ({ cell, row }) => {
                          const value = cell.getValue() as string;
                          const id = row.original.id;
+diff --git a/node_modules/@vendure/dashboard/src/app/routes/_authenticated/_products/components/add-option-group-dialog.tsx b/node_modules/@vendure/dashboard/src/app/routes/_authenticated/_products/components/add-option-group-dialog.tsx
+index e254bad..b29ce7d 100644
+--- a/node_modules/@vendure/dashboard/src/app/routes/_authenticated/_products/components/add-option-group-dialog.tsx
++++ b/node_modules/@vendure/dashboard/src/app/routes/_authenticated/_products/components/add-option-group-dialog.tsx
+@@ -19,6 +19,7 @@ import {
+ import { Form } from '@/vdb/components/ui/form.js';
+ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/vdb/components/ui/tabs.js';
+ import { api } from '@/vdb/graphql/api.js';
++import { useChannel } from '@/vdb/hooks/use-channel.js';
+ import { zodResolver } from '@/vdb/lib/zod.js';
+ import { Trans, useLingui } from '@lingui/react/macro';
+ import { useMutation, useQuery } from '@tanstack/react-query';
+@@ -59,6 +60,8 @@ export function AddOptionGroupDialog({
+         mutationFn: api.mutate(createProductOptionGroupDocument),
+     });
+ 
++    const { activeChannel } = useChannel();
++
+     const addOptionGroupToProductMutation = useMutation({
+         mutationFn: api.mutate(addOptionGroupToProductDocument),
+     });
+@@ -82,14 +85,16 @@ export function AddOptionGroupDialog({
+ 
+     const handleCreateNew = form.handleSubmit(async formValue => {
+         try {
+-            // TODO: use the active language code from the UI language context
+-            // instead of hardcoding 'en'
++            // Iron Savage: antes iba fijo 'en' y los grupos creados en español quedaban
++            // guardados como inglés (la web en inglés enseñaba «Sabor», «Fresas con nata»).
++            // Se guardan en el idioma principal del canal (español).
++            const languageCode = activeChannel?.defaultLanguageCode ?? 'es';
+             const createResult = await createOptionGroupMutation.mutateAsync({
+                 input: {
+                     code: formValue.name.toLowerCase().replace(/\s+/g, '-'),
+                     translations: [
+                         {
+-                            languageCode: 'en',
++                            languageCode,
+                             name: formValue.name,
+                         },
+                     ],
+@@ -97,7 +102,7 @@ export function AddOptionGroupDialog({
+                         code: value.value.toLowerCase().replace(/\s+/g, '-'),
+                         translations: [
+                             {
+-                                languageCode: 'en',
++                                languageCode,
+                                 name: value.value,
+                             },
+                         ],
+diff --git a/node_modules/@vendure/dashboard/src/app/routes/_authenticated/_products/components/generate-variants-panel.tsx b/node_modules/@vendure/dashboard/src/app/routes/_authenticated/_products/components/generate-variants-panel.tsx
+index b0b2bf6..8f1126c 100644
+--- a/node_modules/@vendure/dashboard/src/app/routes/_authenticated/_products/components/generate-variants-panel.tsx
++++ b/node_modules/@vendure/dashboard/src/app/routes/_authenticated/_products/components/generate-variants-panel.tsx
+@@ -13,7 +13,7 @@ import { Trans, useLingui } from '@lingui/react/macro';
+ import { useMutation } from '@tanstack/react-query';
+ import { useDebounce } from '@uidotdev/usehooks';
+ import { Save, Search } from 'lucide-react';
+-import { useMemo, useState } from 'react';
++import { useEffect, useMemo, useState } from 'react';
+ import { Controller, useForm, useWatch } from 'react-hook-form';
+ import { toast } from 'sonner';
+ import { createProductVariantsDocument } from '../products.graphql.js';
+@@ -146,6 +146,26 @@ export function GenerateVariantsPanel({
+         mode: 'onChange',
+     });
+ 
++    // Iron Savage: si se añade o quita un grupo de opciones con el panel ya abierto, las
++    // combinaciones cambian pero useForm conserva los defaultValues del primer render. Las
++    // filas nuevas quedaban sin valores ("Required" en el stock) y la combinación vieja,
++    // invisible, seguía validándose con el SKU vacío: «Crear variantes» no hacía nada.
++    // Se rehace el formulario con las combinaciones actuales, conservando lo ya escrito.
++    // Clave estable: en «Producto simple» el padre pasa optionGroups={[]} nuevo en cada render.
++    const variantKey = variants.map(v => v.id).join('|');
++    useEffect(() => {
++        const current = form.getValues('variants') ?? {};
++        form.reset({
++            variants: Object.fromEntries(
++                variants.map(v => [
++                    v.id,
++                    current[v.id] ?? { enabled: enableByDefault, sku: '', price: '', stock: '' },
++                ]),
++            ),
++        });
++        // eslint-disable-next-line react-hooks/exhaustive-deps
++    }, [variantKey]);
++
+     const createVariantsMutation = useMutation({
+         mutationFn: api.mutate(createProductVariantsDocument),
+     });
 diff --git a/node_modules/@vendure/dashboard/src/app/routes/_authenticated/_products/products_.$id.tsx b/node_modules/@vendure/dashboard/src/app/routes/_authenticated/_products/products_.$id.tsx
 index eb110c4..0aab33d 100644
 --- a/node_modules/@vendure/dashboard/src/app/routes/_authenticated/_products/products_.$id.tsx

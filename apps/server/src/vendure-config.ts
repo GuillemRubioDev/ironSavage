@@ -31,6 +31,7 @@ import { AbandonedOrdersPlugin } from './plugins/abandoned-orders/abandoned-orde
 import { PriceDisplayPlugin } from './plugins/price-display/price-display.plugin';
 import { PosixAssetNamingStrategy } from './posix-asset-naming-strategy';
 import { WebpAssetPreviewStrategy } from './webp-asset-preview-strategy';
+import { ExactStockDisplayStrategy } from './exact-stock-display-strategy';
 import { CappedImageTransformStrategy } from './capped-image-transform-strategy';
 import { posixAssetStorageStrategyFactory } from './posix-asset-storage-strategy-factory';
 import { getAssetUrlPrefix, getCorsOrigin, runProductionSafetyChecks } from './production-safety';
@@ -122,6 +123,11 @@ export const config: VendureConfig = {
         port: +process.env.DB_PORT,
         username: process.env.DB_USERNAME,
         password: process.env.DB_PASSWORD,
+    },
+    catalogOptions: {
+        // La Shop API dice cuántas unidades quedan (tope 99) en vez de solo «en stock»,
+        // para que la tienda no deje elegir más cantidad de la que hay. Ver el archivo.
+        stockDisplayStrategy: new ExactStockDisplayStrategy(),
     },
     paymentOptions: {
         // El método de pago de pruebas solo se registra en dev/test, para que en

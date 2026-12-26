@@ -136,7 +136,8 @@ export async function getRedsysPaymentForm(termsAccepted: boolean): Promise<
     await acceptTerms(termsAccepted);
     await transitionToArrangingPayment();
 
-    const result = await mutate(CreateRedsysPaymentFormMutation, {}, {useAuthToken: true});
+    // Con el idioma de la tienda, la pantalla de pago de Redsys sale en ese idioma.
+    const result = await mutate(CreateRedsysPaymentFormMutation, {}, {useAuthToken: true, languageCode: await getLocale()});
     const data = result.data.createRedsysPaymentForm;
 
     if (data.__typename !== 'RedsysPaymentForm') {
