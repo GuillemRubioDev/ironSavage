@@ -69,7 +69,10 @@
       },
       "description": "Descripción",
       "ingredientsAllergens": "Ingredientes y alérgenos",
-      "otherInfo": "Otros datos"
+      "otherInfo": "Otros datos",
+      "nutrientColumn": "Valores medios",
+      "per100": "Por 100 g",
+      "perServing": "Por toma"
     },
     "netQuantity": "Cantidad neta: {quantity}",
     "quickAdd": "Añadir",

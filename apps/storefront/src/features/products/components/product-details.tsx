@@ -47,7 +47,12 @@ const text = 'text-sm leading-relaxed text-muted-foreground whitespace-pre-line'
  */
 export async function ProductDetails({locale, description, data}: {locale: string; description: string; data: FoodInformationData}) {
     const t = await getTranslations({locale, namespace: 'Product.food'});
-    const nutrition = data.foodNutrition?.trim() ? parseNutrition(data.foodNutrition) : null;
+    const parsed = data.foodNutrition?.trim() ? parseNutrition(data.foodNutrition) : null;
+    // Sin cabecera escrita en el panel, se pone la estándar para que se sepa qué es cada
+    // columna: «Valores medios | Por 100 g | Por toma» (la 3.ª solo si hay 3 columnas).
+    const nutrition = parsed && !parsed.header
+        ? {...parsed, header: [t('nutrientColumn'), t('per100'), t('perServing')].slice(0, Math.max(2, Math.min(3, ...parsed.rows.map((r) => r.length))))}
+        : parsed;
     const other = [data.foodOrigin?.trim() && `${t('origin')}: ${data.foodOrigin}`, data.foodOperator?.trim() && `${t('operator')}: ${data.foodOperator}`].filter(Boolean).join('\n');
 
     const items: Array<{value: string; title: string; body: ReactNode}> = [];

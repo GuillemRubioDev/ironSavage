@@ -69,7 +69,10 @@
       },
       "description": "Description",
       "ingredientsAllergens": "Ingredients and allergens",
-      "otherInfo": "Other information"
+      "otherInfo": "Other information",
+      "nutrientColumn": "Typical values",
+      "per100": "Per 100 g",
+      "perServing": "Per serving"
     },
     "netQuantity": "Net quantity: {quantity}",
     "quickAdd": "Add",
