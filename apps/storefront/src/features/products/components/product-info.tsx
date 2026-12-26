@@ -1,6 +1,6 @@
 'use client';
 
-import {useState, useTransition, type ReactNode} from 'react';
+import {useEffect, useState, useTransition, type ReactNode} from 'react';
 import {CheckCircle2, Clock, Minus, Plus, RotateCcw, ShieldCheck, ShoppingCart, Star, Truck} from 'lucide-react';
 import {toast} from 'sonner';
 import {useTranslations} from 'next-intl';
@@ -13,6 +13,7 @@ import {Price} from '@/features/pricing/price';
 import {PriceWithDiscount} from '@/features/pricing/price-with-discount';
 import {isOptionAvailable, type Selection} from '@/features/products/variant-selection';
 import {pointsFor} from '@/features/products/product-facts';
+import {fewUnitsLeft, maxOrderable} from '@/features/products/stock';
 import type {DetailProduct, DetailVariant} from '@/features/products/components/product-detail-types';
 import {OptionSwatch} from '@/features/products/components/option-swatch';
 
@@ -41,6 +42,13 @@ export function ProductInfo({product, currencyCode, categoryName, selection, sel
     const [isAdded, setIsAdded] = useState(false);
 
     const isInStock = !!selectedVariant && selectedVariant.stockLevel !== 'OUT_OF_STOCK';
+    // Cuántas se pueden pedir: 0 si está agotado, las que queden si son pocas (tope 99).
+    const maxQuantity = selectedVariant ? maxOrderable(selectedVariant.stockLevel) : 99;
+    const unitsLeft = selectedVariant ? fewUnitsLeft(selectedVariant.stockLevel) : null;
+    // Al cambiar de sabor/tamaño, la cantidad elegida no puede pasar de lo que queda.
+    useEffect(() => {
+        setQuantity((q) => Math.max(1, Math.min(q, maxQuantity)));
+    }, [maxQuantity]);
     // La Shop API solo devuelve variantes activas: un producto sin ninguna no tiene precio.
     const minPrice = product.variants.length > 0 ? Math.min(...product.variants.map((variant) => variant.discountedPriceWithTax)) : null;
     const points = selectedVariant && pointsPerEuro > 0 ? pointsFor(selectedVariant.discountedPriceWithTax, quantity, pointsPerEuro) : 0;
@@ -150,7 +158,7 @@ export function ProductInfo({product, currencyCode, categoryName, selection, sel
                         {isInStock ? (
                             <span className="inline-flex items-center gap-1.5 font-medium text-success">
                                 <span className="size-2 rounded-full bg-success" aria-hidden="true" />
-                                {t('inStock')}
+                                {unitsLeft !== null ? t('onlyLeft', {count: unitsLeft}) : t('inStock')}
                             </span>
                         ) : (
                             <span className="inline-flex items-center gap-1.5 font-medium text-destructive">
@@ -162,12 +170,12 @@ export function ProductInfo({product, currencyCode, categoryName, selection, sel
                 )}
 
                 <div className="flex items-center gap-3">
-                    <div role="group" aria-label={t('quantity')} className="flex h-12 items-center rounded-md border border-border">
-                        <Button type="button" variant="ghost" size="icon" onClick={() => setQuantity(Math.max(1, quantity - 1))} disabled={quantity <= 1} aria-label={t('decreaseQuantity')}>
+                    <div role="group" aria-label={t('quantity')} aria-disabled={!isInStock || undefined} className={cn('flex h-12 items-center rounded-md border border-border', !isInStock && 'opacity-50')}>
+                        <Button type="button" variant="ghost" size="icon" onClick={() => setQuantity(Math.max(1, quantity - 1))} disabled={!isInStock || quantity <= 1} aria-label={t('decreaseQuantity')}>
                             <Minus aria-hidden="true" />
                         </Button>
                         <span aria-live="polite" className="w-8 text-center font-mono">{quantity}</span>
-                        <Button type="button" variant="ghost" size="icon" onClick={() => setQuantity(Math.min(99, quantity + 1))} disabled={quantity >= 99} aria-label={t('increaseQuantity')}>
+                        <Button type="button" variant="ghost" size="icon" onClick={() => setQuantity(Math.min(maxQuantity, quantity + 1))} disabled={!isInStock || quantity >= maxQuantity} aria-label={t('increaseQuantity')}>
                             <Plus aria-hidden="true" />
                         </Button>
                     </div>

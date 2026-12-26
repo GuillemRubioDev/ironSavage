@@ -1,6 +1,7 @@
 {
   "Product": {
     "inStock": "In Stock",
+    "onlyLeft": "{count, plural, one {Only # left!} other {Only # left!}}",
     "outOfStock": "Out of Stock",
     "newBadge": "New",
     "addToCart": "Add to Cart",

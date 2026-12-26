@@ -1,6 +1,7 @@
 {
   "Product": {
     "inStock": "En stock",
+    "onlyLeft": "{count, plural, one {¡Solo queda # unidad!} other {¡Solo quedan # unidades!}}",
     "outOfStock": "Agotado",
     "newBadge": "Novedad",
     "addToCart": "Añadir al carrito",
