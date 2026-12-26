@@ -1,0 +1,92 @@
+name: Vigilar servidores
+
+# Revisión diaria de los dos servidores (desarrollo y producción) con
+# scripts/vigilar.sh: disco por debajo del 70 %, almacenamiento de Docker clásico,
+# caché de compilación vacía, los cinco contenedores sanos y, en producción, la copia
+# de seguridad de anoche. Solo mira, no cambia nada.
+#
+# Si algo falla, el workflow sale en rojo y GitHub manda un correo a quien hizo el
+# último cambio en la línea del cron de este archivo (y a quien tenga activados los
+# avisos de Actions del repositorio). Qué hacer con cada aviso: «Revisión diaria de
+# los servidores» en docs/despliegue.md.
+#
+# Usa los mismos secretos DEPLOY_* de los environments "development" y "production"
+# que deploy.yml y pasar-a-produccion.yml. El script se envía desde aquí por SSH, así
+# que no depende del commit que tenga desplegado cada servidor.
+on:
+  schedule:
+    # 06:15 UTC = 07:15 en Madrid en invierno (08:15 en verano), después de la copia
+    # nocturna de las 3:30.
+    - cron: "15 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  vigilar:
+    name: Revisar ${{ matrix.entorno }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      # Si un servidor falla, el otro se revisa igualmente.
+      fail-fast: false
+      matrix:
+        entorno: [development, production]
+    environment:
+      name: ${{ matrix.entorno }}
+
+    steps:
+      - name: Comprobar configuración del servidor
+        id: check
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          DEPLOY_PATH: ${{ secrets.DEPLOY_PATH }}
+        run: |
+          if [ -z "$DEPLOY_HOST" ] || [ -z "$DEPLOY_USER" ] || [ -z "$DEPLOY_PATH" ]; then
+            echo "::warning::El environment ${{ matrix.entorno }} no tiene los secretos DEPLOY_*: no se revisa. Ver docs/despliegue.md."
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@v5
+        if: steps.check.outputs.configured == 'true'
+
+      - name: Preparar clave SSH
+        if: steps.check.outputs.configured == 'true'
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          # Sin la huella fija se rechaza la conexión.
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          chmod 644 ~/.ssh/known_hosts
+
+      - name: Revisar el servidor
+        if: steps.check.outputs.configured == 'true'
+        env:
+          HOST: ${{ secrets.DEPLOY_HOST }}
+          USUARIO: ${{ secrets.DEPLOY_USER }}
+          RUTA: ${{ secrets.DEPLOY_PATH }}
+          PUERTO: ${{ secrets.DEPLOY_PORT || '22' }}
+        run: |
+          set -o pipefail
+          ssh -i ~/.ssh/deploy_key -p "$PUERTO" \
+            -o StrictHostKeyChecking=yes -o BatchMode=yes -o ConnectTimeout=20 \
+            "$USUARIO@$HOST" "cd '$RUTA' && bash -s" < scripts/vigilar.sh | tee informe.txt
+
+      - name: Resumen
+        if: always() && steps.check.outputs.configured == 'true'
+        run: |
+          {
+            echo "### ${{ matrix.entorno }}"
+            echo ""
+            echo '```'
+            cat informe.txt 2>/dev/null || echo "No se pudo conectar con el servidor."
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"

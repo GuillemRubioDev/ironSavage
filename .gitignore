@@ -24,9 +24,11 @@ apps/server/.tanstack/
 
 # Archivos que scripts/deploy.sh deja en el servidor: la copia del script que se
 # ejecuta (.deploy.sh, la extrae deploy.yml de la rama a desplegar) y el commit
-# desplegado (.deployed-sha).
+# desplegado (.deployed-sha), y la marca de despliegue en curso que mira
+# scripts/vigilar.sh (.deploy-en-curso).
 /.deploy.sh
 /.deployed-sha
+/.deploy-en-curso
 
 # Maquetas del asistente de diseño (brainstorming visual); solo para trabajar en local.
 /.superpowers/
