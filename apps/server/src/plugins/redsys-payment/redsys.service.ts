@@ -21,6 +21,7 @@ import {
 } from './constants';
 import { RedsysPaymentAttempt } from './redsys-payment-attempt.entity';
 import { generateRedsysOrderNumber } from './redsys-order-number';
+import { paymentPageParameters } from './redsys-payment-page';
 import { RedsysTransaction } from './redsys-transaction.entity';
 import {
     decodeMerchantParameters,
@@ -93,6 +94,14 @@ export class RedsysService {
             DS_MERCHANT_MERCHANTURL: config.notificationUrl,
             DS_MERCHANT_URLOK: `${config.storefrontUrl}/order-confirmation/${order.code}`,
             DS_MERCHANT_URLKO: `${config.storefrontUrl}/checkout?redsys=declined`,
+            // Nombre de la tienda, «Pedido XXXX», idioma del cliente y titular en la
+            // pantalla de pago de Redsys (ver redsys-payment-page.ts).
+            ...paymentPageParameters({
+                merchantName: config.merchantName,
+                orderCode: order.code,
+                languageCode: ctx.languageCode,
+                holderName: order.shippingAddress?.fullName,
+            }),
         };
 
         const merchantParameters = encodeMerchantParameters(params);

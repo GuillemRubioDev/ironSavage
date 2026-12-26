@@ -359,3 +359,23 @@ test('handleNotification does not compare amounts for a declined payment', async
     assert.equal(input.metadata.approved, false);
     assert.equal(input.metadata.amountMismatch, undefined);
 });
+
+test('buildPaymentForm personaliza la pantalla de pago de Redsys', async () => {
+    const { service } = createService({ id: '1', code: '1234ABCD5678', state: 'ArrangingPayment' });
+    const order = {
+        code: '1234ABCD5678',
+        currencyCode: 'EUR',
+        totalWithTax: 4999,
+        lines: [{ id: '1' }],
+        shippingAddress: { fullName: 'Lucía Gómez' },
+    };
+
+    const result = await service.buildPaymentForm({ languageCode: 'en' }, order);
+    assert.equal(result.success, true);
+
+    const decoded = JSON.parse(Buffer.from(result.form.merchantParameters, 'base64').toString('utf8'));
+    assert.equal(decoded.DS_MERCHANT_MERCHANTNAME, 'Iron Savage');
+    assert.equal(decoded.DS_MERCHANT_PRODUCTDESCRIPTION, 'Order 1234ABCD5678');
+    assert.equal(decoded.DS_MERCHANT_CONSUMERLANGUAGE, '002');
+    assert.equal(decoded.DS_MERCHANT_TITULAR, 'Lucia Gomez');
+});
