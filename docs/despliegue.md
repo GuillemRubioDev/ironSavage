@@ -115,9 +115,25 @@ puede lanzar cuando quieras: Actions → Vigilar servidores → Run workflow.
 | Caché de compilación de 3 GB o más | Un despliegue falló a medias o la limpieza no funciona | `docker builder prune -af` como `deploy` y mira el último despliegue en Actions |
 | Un servicio no está arrancado o no está sano | La tienda o una parte de ella está caída | `docker compose -f docker-compose.prod.yml --env-file .env.prod ps` y `... logs --tail 100 <servicio>` |
 | No hay copia de las últimas 26 horas (producción) | La copia nocturna de las 3:30 falló | Mira `backups/backup.log` y lanza `bash scripts/backup.sh` a mano |
+| Reinicio pendiente | Ubuntu instaló actualizaciones de seguridad que no se aplican hasta reiniciar | «Reinicio pendiente», abajo |
 
 Además, cada despliegue termina en rojo si al acabar la caché de compilación no se ha
 vaciado o el disco pasa del 70 %, aunque la versión nueva ya esté publicada.
+
+### Reinicio pendiente
+
+Ubuntu instala solo las actualizaciones de seguridad cada noche (`unattended-upgrades`), pero las del
+núcleo y de algunas librerías básicas no se aplican hasta reiniciar. Para reiniciar, con un usuario con
+`sudo` y a una hora con pocas visitas (la tienda se para unos 2 minutos):
+
+```bash
+sudo apt-get update && sudo apt-get -y upgrade   # por si queda alguna pendiente
+sudo systemctl reboot
+```
+
+Los contenedores arrancan solos al volver (`restart: unless-stopped`). Pasados un par de minutos,
+comprueba que los cinco están sanos con `docker compose -f docker-compose.prod.yml --env-file .env.prod ps`
+y que la web responde.
 
 ### Disco lleno
 
