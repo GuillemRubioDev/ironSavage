@@ -80,47 +80,54 @@ si no lo estuviera, las sociedades estarían obligadas desde el 1/1/2027 y habr�
 
 ## 4. Correo
 
-### 4.1 Servicio elegido: Google Workspace (Business Starter)
+### 4.1 Cómo queda el correo (actualizado el 28/12/2026)
 
-Un solo servicio que hace las dos cosas:
-- **Buzones reales** con el dominio, que se leen desde Gmail o el móvil.
-- **Envío de los emails automáticos** de la tienda (verificación de cuenta, cambio de contraseña, pago confirmado,
-  facturas, rectificativas, cancelaciones, pedido enviado) y de los **avisos de errores**.
+Son dos servicios, cada uno para una cosa:
 
-Por qué este:
-- **Funciona con la tienda sin tocar código**: la app ya envía por SMTP con usuario y contraseña.
-- **Precio**: 6,80 €/usuario/mes con pago anual u 8,10 € con pago mensual. Las direcciones extra (alias) son gratis.
-- **Entrega**: muy buena, porque Gmail confía en Google.
-- **Límite**: hasta 2.000 emails al día por cuenta, que da para unos 500 pedidos diarios. Si algún día no basta, se
-  añade un servicio de envío masivo sin cambiar los buzones.
+| Servicio | Para qué | Coste |
+|---|---|---|
+| **Google Workspace** (Business Starter) | Buzones de la empresa: se leen y se contestan desde Gmail o el móvil. | 8,10 €/cuenta/mes, 2 cuentas |
+| **Brevo** (plan gratuito) | Solo **producción**: envía los correos automáticos de la tienda (verificación de cuenta, cambio de contraseña, pedido confirmado con la factura, rectificativas, cancelaciones). | 0 € hasta 300 correos al día |
 
-Descartados:
-- **Microsoft 365**: está retirando el SMTP con usuario y contraseña.
-- **Zoho Mail**: más barato, pero con límites de envío bajos y peor entrega.
-- **Brevo solo**: no da buzones; habría que contratar otro servicio aparte.
+Por qué Brevo y no Google para los correos de la tienda: el VPS de producción está en la **Local Zone de Madrid** de OVH,
+y ahí OVH **no abre los puertos de correo** (25, 465 y 587). Lo confirmó en la consulta CS17434391 el 28/12/2026, sin
+fecha prevista. Brevo admite el puerto **2525**, que sí está abierto. Además, Brevo es el servicio previsto para las
+newsletters de más adelante (antes, pasar a un plan de pago: el gratuito comparte los 300 correos diarios con la
+tienda).
 
-### 4.2 Cuentas y direcciones
+Si algún día el servidor se mueve a un centro de datos de OVH normal, se puede volver a enviar por Google cambiando
+solo las variables `SMTP_*` (hay copia en `/opt/ironsavage/.env.prod.antes-brevo-20261228`).
 
-| Dirección | Tipo | Quién la usa | Para qué |
-|---|---|---|---|
-| `atencionalcliente@` | **Cuenta (licencia 1)**, superadministrador de Workspace | La empresa | Clientes, devoluciones, reclamaciones. Las respuestas a los emails de la tienda llegan aquí. |
-| `serviciotecnico@` | **Cuenta (licencia 2)**, administrador | Quien lleve la parte técnica (hoy el desarrollador; mañana otra persona) | Desde aquí envía la tienda y aquí llegan los avisos de errores, los fallos de despliegue de GitHub y UptimeRobot. |
-| `info@`, `privacidad@`, `facturacion@` | Alias gratis de `atencionalcliente@` | La empresa | Web, RGPD, facturas. |
-| `no-reply@` | Alias gratis de `serviciotecnico@` | La tienda | Remitente de los emails automáticos. |
+### 4.2 Cuentas, direcciones y configuración
 
-Los emails automáticos salen como **«Iron Savage &lt;no-reply@dominio&gt;»** con «Responder a» `atencionalcliente@`:
-si un cliente contesta, lo lee atención al cliente.
+| Dirección | Tipo | Para qué |
+|---|---|---|
+| `admin@` | Cuenta (licencia 1), superadministrador de Workspace | Entrar en Google, OVH, Squarespace y Brevo. Recibe los avisos de proveedores. |
+| `jbarajas@` | Cuenta (licencia 2) | Sin uso todavía. |
+| `info@` | Alias de `admin@` | **Remitente** de los correos de la tienda y dirección de RGPD. |
+| `soporte@` | Alias de `admin@` | **«Responder a»** de los correos de la tienda y atención al cliente. |
+| `pedidos@`, `facturacion@` | Alias de `admin@` | Libres para pedidos y facturas. |
+| `develop@` | Alias de `admin@` | Remitente de los correos de develop. |
 
-En el `.env.prod`:
-- `EMAIL_PROVIDER=smtp`, `SMTP_HOST=smtp.gmail.com`, `SMTP_PORT=587`, `SMTP_SECURE=false`.
-- `SMTP_USER=serviciotecnico@…` y `SMTP_PASSWORD=` la contraseña de aplicación de Google. Requiere la verificación en
-  dos pasos; la contraseña va a Bitwarden.
-- `EMAIL_FROM` y `EMAIL_REPLY_TO` como arriba.
+En Gmail de `admin@` cada dirección y cada proveedor tiene su etiqueta de color (Info, Soporte, Pedidos, Facturación,
+Develop, Proveedores › OVH/Google/Brevo/Dominio/GitHub/Redsys, Seguridad, Facturas de proveedores) y lo que no encaja
+cae en «Por clasificar».
 
-En el DNS de OVH: **MX** de Google, **SPF** (`include:_spf.google.com`), **DKIM** (se genera en la consola de
-Workspace) y **DMARC** (empezar con `p=none`). Comprobarlo con mail-tester.com (≥ 9/10).
+`.env.prod` de **producción**:
+- `EMAIL_PROVIDER=smtp`, `SMTP_HOST=smtp-relay.brevo.com`, `SMTP_PORT=2525`, `SMTP_SECURE=false`.
+- `SMTP_USER=` el usuario SMTP que da Brevo (Brevo → SMTP y API → SMTP) y `SMTP_PASSWORD=` la clave SMTP de Brevo. Se
+  guarda con `~/clave-brevo.sh` en el servidor, sin pasar por ningún chat, y va a KeePass. **Caduca el 28/12/2027**:
+  antes de esa fecha hay que generar otra en Brevo y guardarla con el mismo script, o la tienda dejará de enviar.
+- `EMAIL_FROM="Iron Savage <info@…>"` y `EMAIL_REPLY_TO=soporte@…`.
 
-En develop se usa el mismo SMTP con `EMAIL_STORE_NAME=Iron Savage (PRUEBAS)`: se ve claro y solo hay datos de prueba.
+`.env.prod` de **develop**: sigue enviando por Google (`smtp.gmail.com:587`, usuario `admin@` con una contraseña de
+aplicación propia), como «Iron Savage (develop) &lt;develop@…&gt;». En ese servidor los puertos sí están abiertos.
+
+DNS (Squarespace): **MX**, **SPF** y **DKIM** de Google; **DMARC**; y para Brevo un **TXT** `brevo-code:…` y dos
+**CNAME** `brevo1._domainkey` y `brevo2._domainkey`. El dominio sale «Autenticado» en Brevo.
+
+Para ver si un correo de la tienda llegó, rebotó o se abrió: Brevo → **Transaccional** → **Logs**. Los correos de la
+tienda no aparecen en «Enviados» de Gmail.
 
 ### 4.3 Avisos cuando algo sale mal (todos a `serviciotecnico@`)
 
@@ -138,7 +145,8 @@ En develop se usa el mismo SMTP con `EMAIL_STORE_NAME=Iron Savage (PRUEBAS)`: se
 |---|---|
 | Cuenta de OVHcloud de la empresa | 0 € |
 | Dominio `.com` + `.es` | 10–20 €/año |
-| Google Workspace, 2 cuentas | ~14 €/mes (pago anual) |
+| Google Workspace, 2 cuentas | ~16 €/mes (pago mensual) |
+| Brevo (correos de la tienda) | 0 € (plan gratuito, 300 correos/día) |
 | VPS-2 de producción | ~8,5 €/mes |
 | VPS-1 de pruebas (develop) | ~5 €/mes |
 | Object Storage para las copias | < 1 €/mes |

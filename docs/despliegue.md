@@ -272,7 +272,9 @@ producción con 4 vCPU y 8 GB. Ubuntu 24.04 LTS.
 | `APP_ENV` | `test` | `production` |
 | `PUBLIC_DOMAIN` / `API_DOMAIN` | dominios de desarrollo | dominios reales |
 | `REDSYS_*` | comercio de pruebas, `REDSYS_ENVIRONMENT=test` | datos del banco, `REDSYS_ENVIRONMENT=production` |
-| `EMAIL_PROVIDER` | `dev`, o SMTP de pruebas (p. ej. Mailtrap) | `smtp` real |
+| `EMAIL_PROVIDER` | `smtp` por Google (`smtp.gmail.com:587`, contraseña de aplicación de `admin@`) | `smtp` por **Brevo** (`smtp-relay.brevo.com:2525`): la Local Zone de Madrid de OVH bloquea 25, 465 y 587 |
+| `SMTP_PASSWORD` | contraseña de aplicación de Google | clave SMTP de Brevo, guardada con `~/clave-brevo.sh`; **caduca el 28/12/2027** |
+| `EMAIL_FROM` / `EMAIL_REPLY_TO` | `develop@` / `develop@` | `info@` / `soporte@` |
 | `NEXT_PUBLIC_GA_ID` | vacío | ID real de GA4 |
 | `DEV_BASIC_AUTH_USER` / `DEV_BASIC_AUTH_HASH` | usuario y hash de la contraseña del equipo | no se usan |
 | `SITE_ACCESS` / `SITE_PASSWORD_USER` / `SITE_PASSWORD_HASH` | no se usan | `password` y sus datos hasta abrir; después, `public` |
