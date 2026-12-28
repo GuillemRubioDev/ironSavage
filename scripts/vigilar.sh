@@ -22,6 +22,8 @@
 #   4. Contenedores: los cinco servicios arrancados y, los que tienen comprobación de
 #      salud, sanos.
 #   5. Solo en producción: que exista una copia de seguridad de menos de 26 horas.
+#   6. Reinicio pendiente: Ubuntu instala solo las actualizaciones de seguridad cada
+#      noche, pero algunas (núcleo, librerías básicas) no se aplican hasta reiniciar.
 
 set -uo pipefail
 
@@ -104,6 +106,14 @@ if [ "$DEPLOY_ENV" = "production" ]; then
     else
         bien "Copia de seguridad reciente: $(basename "$ultima")"
     fi
+fi
+
+# --- 6. Reinicio pendiente ---
+if [ -f /var/run/reboot-required ]; then
+    paquetes="$(tr '\n' ' ' < /var/run/reboot-required.pkgs 2>/dev/null | cut -c1-120)"
+    avisa "Ubuntu tiene actualizaciones instaladas que necesitan reiniciar el servidor (${paquetes:-sin detalle}). Ver «Reinicio pendiente» en docs/despliegue.md."
+else
+    bien "No hay reinicios pendientes"
 fi
 
 echo
