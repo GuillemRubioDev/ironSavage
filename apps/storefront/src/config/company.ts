@@ -23,7 +23,10 @@ export const COMPANY: Record<CompanyField, string | null> = {
     /** Delegado de Protección de Datos, si se ha nombrado. */
     dpo: 'no se ha designado',
     hostingProvider: 'OVH SAS (OVHcloud), Francia (Unión Europea)',
-    emailProvider: 'Google Cloud EMEA Ltd. (Google Workspace), Irlanda (Unión Europea)',
+    // Los correos automáticos de la tienda salen por Brevo desde el 28/12/2026 (OVH no abre los puertos de correo en
+    // su Local Zone de Madrid); el correo de la empresa sigue en Google Workspace.
+    emailProvider:
+        'Sendinblue SAS (Brevo), Francia (Unión Europea), para los correos automáticos de la tienda, y Google Cloud EMEA Ltd. (Google Workspace), Irlanda (Unión Europea), para el correo de atención al cliente',
     carriers: 'GLS',
     returnsAddress: 'IRON SAVAGE – Carrer Vistalegre, 5, local 2, 08921 Santa Coloma de Gramenet (Barcelona)',
     // La empresa lo dejó en «Pendiente»: confirmar antes de abrir.
