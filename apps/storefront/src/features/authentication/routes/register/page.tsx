@@ -57,14 +57,14 @@ function RegistrationFormSkeleton() {
 
 // Suspense: el formulario lee la URL (useSearchParams) y al prerenderizar necesita un
 // límite; al navegar en el cliente no llega a mostrarse el skeleton.
-export default async function RegisterPage() {
+export default async function RegisterPage({searchParams}: PageProps<'/[locale]/registro'>) {
     const locale = await getRouteLocale();
     const t = await getTranslations({locale, namespace: 'Auth'});
 
     return (
         <AuthShell tab="register" title={t('createAccount')} subtitle={t('signUpMessage')} panelText={t('joinUs')}>
             <Suspense fallback={null}>
-                <RedirectSignedIn />
+                <RedirectSignedIn searchParams={searchParams} />
             </Suspense>
             <Suspense fallback={<RegistrationFormSkeleton />}>
                 <RegistrationForm />
