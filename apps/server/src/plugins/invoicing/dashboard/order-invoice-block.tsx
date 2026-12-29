@@ -18,6 +18,7 @@ import { toast } from 'sonner';
 import { Trans, useLingui } from '@lingui/react/macro';
 
 import { adminInvoiceForOrderDocument, resendInvoiceDocument } from './graphql';
+import { openAuthenticated } from '../../dashboard-extras/dashboard/open-authenticated';
 
 export function OrderInvoiceBlock({ context }: { context: PageContextValue }) {
     const { t } = useLingui();
@@ -68,7 +69,7 @@ export function OrderInvoiceBlock({ context }: { context: PageContextValue }) {
                     <Button
                         variant="outline"
                         size="sm"
-                        render={<a href={`/invoices/${invoice.id}/pdf`} target="_blank" rel="noreferrer" />}
+                        onClick={() => void openAuthenticated(`/invoices/${invoice.id}/pdf`)}
                     >
                         <Download className="mr-2 h-3.5 w-3.5" />
                         <Trans>Download</Trans>
