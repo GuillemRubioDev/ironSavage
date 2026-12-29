@@ -34,7 +34,7 @@
 # protege si se pierde el servidor (fallo de disco, intrusión, incidencia del
 # proveedor). Si .env.prod tiene OFFSITE_REMOTE (un destino de rclone, p. ej.
 # `drive:IronSavage-copias/produccion`), al terminar se suben allí los dos archivos
-# de la copia y se borran los de más de OFFSITE_RETENTION_DAYS días (30 por
+# de la copia y se borran los de más de OFFSITE_RETENTION_DAYS días (4 por
 # defecto). La configuración de rclone (con el permiso de acceso a Drive) está en
 # ~/.config/rclone/rclone.conf del usuario deploy, nunca en el repo. Si la subida
 # falla, la copia local ya está hecha y es válida, pero el script termina con
@@ -77,7 +77,7 @@ DB_USERNAME=$(env_value DB_USERNAME)
 DB_PASSWORD=$(env_value DB_PASSWORD)
 OFFSITE_REMOTE=$(env_value OFFSITE_REMOTE || true)
 OFFSITE_RETENTION_DAYS=$(env_value OFFSITE_RETENTION_DAYS || true)
-: "${OFFSITE_RETENTION_DAYS:=30}"
+: "${OFFSITE_RETENTION_DAYS:=4}"
 
 : "${DB_NAME:?Falta DB_NAME en $ENV_FILE}"
 : "${DB_USERNAME:?Falta DB_USERNAME en $ENV_FILE}"
@@ -180,7 +180,9 @@ date +%s > "$BACKUP_DIR/.ultima-copia-externa"
 echo "    Subida a $OFFSITE_REMOTE."
 
 echo "==> Borrando de $OFFSITE_REMOTE las copias de más de ${OFFSITE_RETENTION_DAYS} días..."
-if ! rclone delete --min-age "${OFFSITE_RETENTION_DAYS}d" "$OFFSITE_REMOTE"; then
+# --drive-use-trash=false: sin esto, Drive manda lo borrado a la papelera y sigue
+# ocupando espacio 30 días más.
+if ! rclone delete --drive-use-trash=false --min-age "${OFFSITE_RETENTION_DAYS}d" "$OFFSITE_REMOTE"; then
     echo "AVISO: error al limpiar copias antiguas en $OFFSITE_REMOTE (la de hoy ya está subida)." >&2
 fi
 

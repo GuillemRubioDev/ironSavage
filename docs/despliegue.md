@@ -203,7 +203,7 @@ Cada noche a las 3:30, `scripts/backup.sh` hace la copia de producción (base de
 subidos) en `backups/` del propio servidor y, como `.env.prod` tiene
 `OFFSITE_REMOTE=drive:IronSavage-copias/produccion`, la sube con **rclone** a la carpeta
 **IronSavage-copias/produccion** del Google Drive de `admin@`. En el servidor se guardan 14 días; en
-Drive, 30 (`OFFSITE_RETENTION_DAYS`).
+Drive, los 4 últimos (`OFFSITE_RETENTION_DAYS`), para no ir llenando la cuenta.
 
 - **Permiso:** rclone solo puede ver y tocar los archivos que ha creado él (permiso `drive.file`), no
   el resto del Drive. La configuración, con ese permiso, está en `/home/deploy/.config/rclone/rclone.conf`
