@@ -4,8 +4,8 @@ import {buildCanonicalUrl, localizedPath} from '@/config/metadata';
 import {LEGAL_VERSION} from '@/config/legal';
 import {getRouteLocale} from '@/platform/i18n/server';
 import {routing} from '@/platform/i18n/routing';
-import {Alert, AlertDescription, AlertTitle} from '@/components/ui/alert';
-import {Languages, TriangleAlert} from 'lucide-react';
+import {Alert, AlertDescription} from '@/components/ui/alert';
+import {Languages} from 'lucide-react';
 import {PrintButton} from '@/site/legal/print-button';
 import {LegalToc} from '@/site/legal/legal-toc';
 
@@ -71,12 +71,6 @@ export async function LegalPageShell({title, children}: {title: string; children
                             <AlertDescription>{t('spanishOnly')}</AlertDescription>
                         </Alert>
                     )}
-
-                    <Alert variant="warning" className="mb-10 print:hidden">
-                        <TriangleAlert />
-                        <AlertTitle>{t('draftNotice.title')}</AlertTitle>
-                        <AlertDescription>{t('draftNotice.description')}</AlertDescription>
-                    </Alert>
 
                     <div id="legal-content" className="prose prose-sm md:prose-base dark:prose-invert max-w-none space-y-6 [&_h2]:font-display [&_h2]:font-bold [&_h2]:uppercase [&_h2]:tracking-tight [&_h2]:text-2xl [&_h2]:border-t [&_h2]:border-border [&_h2]:pt-6 [&_h2]:mt-10 [&_h2]:mb-3 [&_h2]:scroll-mt-32 [&_h3]:font-semibold [&_h3]:mt-6 [&_h3]:mb-2 [&_p]:leading-relaxed [&_p]:text-muted-foreground [&_li]:text-muted-foreground [&_ul]:list-disc [&_ul]:pl-5 [&_ul]:space-y-1 [&_ol]:list-decimal [&_ol]:pl-5 [&_ol]:space-y-1 [&_a]:underline [&_a]:underline-offset-2 hover:[&_a]:text-primary [&_table]:w-full [&_table]:text-sm [&_th]:text-left [&_th]:font-semibold [&_th]:border-b [&_th]:py-2 [&_th]:pr-3 [&_td]:align-top [&_td]:border-b [&_td]:py-2 [&_td]:pr-3 [&_td]:text-muted-foreground [&_section>p+p]:mt-3 print:text-black print:[&_p]:text-black print:[&_li]:text-black print:[&_td]:text-black">
                         {children}
