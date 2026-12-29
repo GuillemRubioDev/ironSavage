@@ -22,6 +22,7 @@ import { Download } from 'lucide-react';
 import { useState } from 'react';
 
 import { adminInvoiceListDocument } from './graphql';
+import { openAuthenticated } from '../../dashboard-extras/dashboard/open-authenticated';
 
 /**
  * Carga manual y tabla simple a propósito, sin <ListPage>/<PaginatedListDataTable>.
@@ -106,7 +107,7 @@ export function InvoicesPage() {
                                             </TableCell>
                                             <TableCell className="text-right">
                                                 {invoice.hasPdf ? (
-                                                    <Button size="sm" variant="outline" render={<a href={`/invoices/${invoice.id}/pdf`} target="_blank" rel="noreferrer" />}>
+                                                    <Button size="sm" variant="outline" onClick={() => void openAuthenticated(`/invoices/${invoice.id}/pdf`)}>
                                                         <Download className="h-3.5 w-3.5" />
                                                     </Button>
                                                 ) : (
