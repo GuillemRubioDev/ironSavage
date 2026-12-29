@@ -4,6 +4,7 @@ import {SITE_NAME} from '@/config/metadata';
 import {Link} from '@/platform/i18n/navigation';
 import {LegalPageShell, legalPageMetadata} from '@/site/legal/legal-page';
 import {Company} from '@/site/legal/company';
+import {COMPANY} from '@/config/company';
 
 export function generateMetadata() {
     return legalPageMetadata('/aviso-legal', 'legalNotice');
@@ -29,7 +30,9 @@ export default async function LegalNoticePage() {
                     <li>Datos registrales: <Company field="registry" /></li>
                     <li>Correo electrónico: <Company field="contactEmail" /></li>
                     <li>Teléfono: <Company field="phone" /></li>
-                    <li>Registro sanitario: <Company field="healthRegistry" /></li>
+                    {/* Solo si la empresa tiene número de registro sanitario (RGSEAA) o comunicación: mientras
+                        no lo haya, la línea no sale en vez de enseñar un hueco por rellenar. */}
+                    {COMPANY.healthRegistry && <li>Registro sanitario: <Company field="healthRegistry" /></li>}
                 </ul>
             </section>
 
