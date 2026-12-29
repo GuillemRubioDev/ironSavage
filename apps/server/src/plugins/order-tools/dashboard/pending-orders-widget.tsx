@@ -4,6 +4,7 @@ import { Link } from '@tanstack/react-router';
 import { CircleCheck, ClipboardList, PackageOpen } from 'lucide-react';
 
 import { PENDING_ORDERS_LIST_PATH, PENDING_ORDERS_SHEET_URL, usePendingOrders } from './use-pending-orders';
+import { openAuthenticated } from '../../dashboard-extras/dashboard/open-authenticated';
 
 export const WIDGET_ID = 'pending-orders-widget';
 
@@ -52,7 +53,7 @@ export function PendingOrdersWidget() {
                         <Button size="sm" variant="outline" render={<Link to={PENDING_ORDERS_LIST_PATH} />}>
                             <Trans>See list</Trans>
                         </Button>
-                        <Button size="sm" onClick={() => window.open(PENDING_ORDERS_SHEET_URL, '_blank')}>
+                        <Button size="sm" onClick={() => void openAuthenticated(PENDING_ORDERS_SHEET_URL)}>
                             <ClipboardList className="mr-2 h-4 w-4" />
                             <Trans>Print sheet</Trans>
                         </Button>
