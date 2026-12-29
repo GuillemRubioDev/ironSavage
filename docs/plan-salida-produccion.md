@@ -77,6 +77,7 @@ si no lo estuviera, las sociedades estarían obligadas desde el 1/1/2027 y habr�
 | 13 | Faltan la revisión de seguridad final y la prueba de carga. | Media | Plan, 04/01 y 08/01. |
 | 14 | Develop tiene pendiente un reinicio (kernel). | Baja | Plan, 14/12. |
 | 15 | **Puntos de los atletas**: pagarles con producto puede ser una retribución en especie. | Media | Gestoría (Excel 1, hoja 3, pregunta 15). |
+| 16 | **Disco de los servidores.** Tras cada despliegue, develop queda en unos 21 GB de 38 (estable: la limpieza funciona y los registros tienen tope). Lo que sí crece es la base de datos y las imágenes, y hoy nadie avisaría si el disco se llenara. La imagen del backend ocupa 3,5 GB. | Media | Aviso de disco al 80 % (plan, 16/12). Tope de 500 MB a los registros del sistema y adelgazar la imagen del backend (plan, 11/12). |
 
 ## 4. Correo
 
@@ -131,6 +132,10 @@ tienda no aparecen en «Enviados» de Gmail.
 
 ### 4.3 Avisos cuando algo sale mal (todos a `serviciotecnico@`)
 
+**Provisional:** hasta que exista `serviciotecnico@`, los avisos van al Gmail personal del desarrollador. La dirección se
+pone en la variable `ALERT_EMAIL` del `.env.prod` de cada servidor (nunca en el repositorio). Al crear el correo de la
+empresa hay que cambiarla (apartado 6).
+
 | Qué falla | Quién avisa | Estado |
 |---|---|---|
 | La web o la API no responden | UptimeRobot (gratis, desde fuera: avisa aunque el servidor esté muerto) | Por hacer |
@@ -174,6 +179,7 @@ otra persona toma el relevo, se le dan los mismos accesos y la cuenta `serviciot
 | Correo, GA4, Search Console, UptimeRobot | — | Creados con cuentas de la empresa | Hoja 1 del Excel. |
 | Banco / Redsys | — | Contrato y portal de la empresa | El desarrollador, como mucho, tiene un usuario de consulta. |
 | Contratos | — | Encargado del tratamiento (RGPD art. 28) y cesión o propiedad del código | Abogado. |
+| Destino de los avisos | Gmail personal del desarrollador (provisional) | `serviciotecnico@` | Cambiar `ALERT_EMAIL` en el `.env.prod` de cada servidor y en UptimeRobot, y lanzar un aviso de prueba. |
 | Conocimiento | En la cabeza del desarrollador | `docs/` del repositorio y un documento de traspaso | Plan, 22/01. |
 
 ## 7. Redsys: qué hablar con el banco

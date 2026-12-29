@@ -1,7 +1,7 @@
 import {getTranslations} from 'next-intl/server';
 import {getRouteLocale} from '@/platform/i18n/server';
 import {SITE_NAME} from '@/config/metadata';
-import {LegalPageShell, legalPageMetadata, Placeholder} from '@/site/legal/legal-page';
+import {LegalPageShell, legalPageMetadata} from '@/site/legal/legal-page';
 import {Company} from '@/site/legal/company';
 
 export function generateMetadata() {
@@ -72,12 +72,6 @@ export default async function AccessibilityPage() {
                     <li>Algunas imágenes de producto facilitadas por los fabricantes pueden contener texto (por ejemplo,
                         la etiqueta del envase). Esa información está disponible también como texto en la ficha del
                         producto.</li>
-                    <li>
-                        <Placeholder>
-                            [AÑADIR AQUÍ LAS BARRERAS QUE DETECTE LA REVISIÓN MANUAL, CON SU ALTERNATIVA Y LA FECHA
-                            PREVISTA DE SOLUCIÓN]
-                        </Placeholder>
-                    </li>
                 </ul>
             </section>
 
