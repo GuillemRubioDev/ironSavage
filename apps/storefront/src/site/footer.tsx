@@ -5,6 +5,7 @@ import {NavigationLink} from '@/site/navigation/navigation-link';
 import {Logo} from '@/components/brand/logo';
 import {CookieSettingsLink} from '@/site/cookie-consent/cookie-settings-link';
 import {getTranslations} from 'next-intl/server';
+import {FooterWordmark} from '@/site/footer-wordmark';
 
 
 const COPYRIGHT_YEAR = 2026;
@@ -114,6 +115,7 @@ export async function Footer() {
                     <span className="tabular-nums">{t('version', {version: APP_VERSION})}</span>
                 </div>
             </div>
+            <FooterWordmark text="Iron Savage" />
         </footer>
     );
 }
