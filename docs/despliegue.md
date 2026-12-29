@@ -116,6 +116,7 @@ puede lanzar cuando quieras: Actions → Vigilar servidores → Run workflow.
 | Un servicio no está arrancado o no está sano | La tienda o una parte de ella está caída | `docker compose -f docker-compose.prod.yml --env-file .env.prod ps` y `... logs --tail 100 <servicio>` |
 | No hay copia de las últimas 26 horas (producción) | La copia nocturna de las 3:30 falló | Mira `backups/backup.log` y lanza `bash scripts/backup.sh` a mano |
 | Reinicio pendiente | Ubuntu instaló actualizaciones de seguridad que no se aplican hasta reiniciar | «Reinicio pendiente», abajo |
+| La copia fuera del servidor no se ha subido (producción) | La copia local está hecha, pero no llegó a Google Drive | «Copia de seguridad fuera del servidor», abajo |
 
 Además, cada despliegue termina en rojo si al acabar la caché de compilación no se ha
 vaciado o el disco pasa del 70 %, aunque la versión nueva ya esté publicada.
@@ -195,6 +196,35 @@ du -sh /var/lib/containerd   # debería quedar en unos pocos MB
 ```
 
 Borra `/var/tmp/migracion` cuando hayas comprobado que la tienda funciona.
+
+## Copia de seguridad fuera del servidor
+
+Cada noche a las 3:30, `scripts/backup.sh` hace la copia de producción (base de datos y archivos
+subidos) en `backups/` del propio servidor y, como `.env.prod` tiene
+`OFFSITE_REMOTE=drive:IronSavage-copias/produccion`, la sube con **rclone** a la carpeta
+**IronSavage-copias/produccion** del Google Drive de `admin@`. En el servidor se guardan 14 días; en
+Drive, 30 (`OFFSITE_RETENTION_DAYS`).
+
+- **Permiso:** rclone solo puede ver y tocar los archivos que ha creado él (permiso `drive.file`), no
+  el resto del Drive. La configuración, con ese permiso, está en `/home/deploy/.config/rclone/rclone.conf`
+  (solo la lee `deploy`); nunca va al repo.
+- **Datos personales:** las copias contienen datos de clientes. Quedan en el Drive de la empresa
+  (Google Workspace, con el mismo contrato de tratamiento de datos que el correo). No compartas esa
+  carpeta con nadie.
+- **Restaurar desde Drive** (si se ha perdido el servidor): descarga de Drive la última copia de
+  `postgres/` y de `static/`, déjalas en `backups/postgres/` y `backups/static/` del servidor nuevo y
+  sigue `scripts/restore.sh`.
+
+**Si la revisión diaria avisa de que no se ha subido:** mira el final de `backups/backup.log`. Lo más
+habitual es que Google haya retirado el permiso (por ejemplo, al cambiar la contraseña de `admin@`). Para
+volver a darlo, en tu ordenador:
+
+```bash
+rclone authorize "drive" "eyJzY29wZSI6ImRyaXZlLmZpbGUifQ"   # abre el navegador: entra con admin@ y acepta
+```
+
+y sustituye el `token = …` de `/home/deploy/.config/rclone/rclone.conf` por el que imprime. Después
+lanza `bash scripts/backup.sh` a mano para comprobarlo.
 
 ## Conectar a la base de datos de desarrollo (DBeaver, psql…)
 

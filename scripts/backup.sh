@@ -30,10 +30,17 @@
 # Una ejecución fallida o a medias siempre termina con código de error y nunca
 # deja un archivo a medio escribir con un nombre «real».
 #
-# IMPORTANTE: una copia que solo está en este mismo servidor no protege si se
-# pierde el servidor (fallo de disco, intrusión, incidencia del proveedor).
-# Copiar backups/ a un almacenamiento externo (S3, Backblaze B2, otro servidor…)
-# de forma periódica es un paso pendiente, no implementado aquí.
+# Copia fuera del servidor: una copia que solo está en este mismo servidor no
+# protege si se pierde el servidor (fallo de disco, intrusión, incidencia del
+# proveedor). Si .env.prod tiene OFFSITE_REMOTE (un destino de rclone, p. ej.
+# `drive:IronSavage-copias/produccion`), al terminar se suben allí los dos archivos
+# de la copia y se borran los de más de OFFSITE_RETENTION_DAYS días (30 por
+# defecto). La configuración de rclone (con el permiso de acceso a Drive) está en
+# ~/.config/rclone/rclone.conf del usuario deploy, nunca en el repo. Si la subida
+# falla, la copia local ya está hecha y es válida, pero el script termina con
+# error para que se note en backups/backup.log; la revisión diaria
+# (scripts/vigilar.sh) avisa si la última subida tiene más de 26 horas.
+# Guía: «Copia de seguridad fuera del servidor» en docs/despliegue.md.
 
 set -euo pipefail
 
@@ -68,6 +75,9 @@ env_value() {
 DB_NAME=$(env_value DB_NAME)
 DB_USERNAME=$(env_value DB_USERNAME)
 DB_PASSWORD=$(env_value DB_PASSWORD)
+OFFSITE_REMOTE=$(env_value OFFSITE_REMOTE || true)
+OFFSITE_RETENTION_DAYS=$(env_value OFFSITE_RETENTION_DAYS || true)
+: "${OFFSITE_RETENTION_DAYS:=30}"
 
 : "${DB_NAME:?Falta DB_NAME en $ENV_FILE}"
 : "${DB_USERNAME:?Falta DB_USERNAME en $ENV_FILE}"
@@ -146,6 +156,32 @@ if ! find "$POSTGRES_DIR" -maxdepth 1 -name '*.dump' -mtime "+$BACKUP_RETENTION_
 fi
 if ! find "$STATIC_DIR" -maxdepth 1 -name '*.tar.gz' -mtime "+$BACKUP_RETENTION_DAYS" -print -delete; then
     echo "AVISO: error al limpiar copias antiguas de static/ (la copia de hoy ya se ha hecho y está a salvo)." >&2
+fi
+
+if [ -z "$OFFSITE_REMOTE" ]; then
+    echo "==> Sin OFFSITE_REMOTE en $ENV_FILE: la copia solo queda en este servidor."
+    echo "==> Hecho."
+    exit 0
+fi
+
+echo "==> Subiendo la copia fuera del servidor ($OFFSITE_REMOTE)..."
+if ! command -v rclone >/dev/null 2>&1; then
+    echo "ERROR: OFFSITE_REMOTE está definido pero rclone no está instalado (sudo apt-get install rclone)." >&2
+    exit 2
+fi
+# `rclone copy` comprueba el tamaño y la suma de cada archivo al subirlo; con
+# --immutable nunca sobrescribe una copia que ya esté allí.
+if ! rclone copy --immutable "$FINAL_DUMP" "$OFFSITE_REMOTE/postgres" \
+    || ! rclone copy --immutable "$FINAL_STATIC" "$OFFSITE_REMOTE/static"; then
+    echo "ERROR: no se ha podido subir la copia a $OFFSITE_REMOTE. La copia local de hoy SÍ está hecha." >&2
+    exit 2
+fi
+date +%s > "$BACKUP_DIR/.ultima-copia-externa"
+echo "    Subida a $OFFSITE_REMOTE."
+
+echo "==> Borrando de $OFFSITE_REMOTE las copias de más de ${OFFSITE_RETENTION_DAYS} días..."
+if ! rclone delete --min-age "${OFFSITE_RETENTION_DAYS}d" "$OFFSITE_REMOTE"; then
+    echo "AVISO: error al limpiar copias antiguas en $OFFSITE_REMOTE (la de hoy ya está subida)." >&2
 fi
 
 echo "==> Hecho."

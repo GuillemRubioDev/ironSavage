@@ -21,7 +21,8 @@
 #      un despliegue falló a medias o la limpieza ha dejado de funcionar.
 #   4. Contenedores: los cinco servicios arrancados y, los que tienen comprobación de
 #      salud, sanos.
-#   5. Solo en producción: que exista una copia de seguridad de menos de 26 horas.
+#   5. Solo en producción: que exista una copia de seguridad de menos de 26 horas y,
+#      si está configurada la copia fuera del servidor, que se haya subido también.
 #   6. Reinicio pendiente: Ubuntu instala solo las actualizaciones de seguridad cada
 #      noche, pero algunas (núcleo, librerías básicas) no se aplican hasta reiniciar.
 
@@ -105,6 +106,15 @@ if [ "$DEPLOY_ENV" = "production" ]; then
         avisa "No hay ninguna copia de la base de datos de las últimas 26 horas en backups/postgres (la copia nocturna es a las 3:30). Ver backups/backup.log."
     else
         bien "Copia de seguridad reciente: $(basename "$ultima")"
+    fi
+    # La copia fuera del servidor (OFFSITE_REMOTE), si está configurada.
+    if [ -n "$(env_value OFFSITE_REMOTE)" ]; then
+        marca="backups/.ultima-copia-externa"
+        if [ -f "$marca" ] && [ $(( $(date +%s) - $(cat "$marca" 2>/dev/null || echo 0) )) -lt 93600 ]; then
+            bien "Copia fuera del servidor subida hace menos de 26 horas"
+        else
+            avisa "La copia fuera del servidor ($(env_value OFFSITE_REMOTE)) no se ha subido en las últimas 26 horas. Ver backups/backup.log y «Copia de seguridad fuera del servidor» en docs/despliegue.md."
+        fi
     fi
 fi
 
