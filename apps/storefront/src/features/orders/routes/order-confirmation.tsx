@@ -13,6 +13,7 @@ import {mutate, query} from '@/platform/vendure/api';
 import {graphql} from '@/platform/vendure/graphql';
 import {toMajorUnits} from '@/platform/analytics/gtag';
 import {PurchaseTracker} from '@/features/orders/purchase-tracker';
+import {CartRefreshAfterPayment} from '@/features/orders/cart-refresh-after-payment';
 import {getLoyaltyProgramConfig} from '@/features/loyalty/program-config';
 import {getMyAthleteProfile} from '@/features/loyalty/athlete';
 
@@ -175,6 +176,8 @@ export async function OrderConfirmation({paramsPromise, searchParamsPromise}: Or
     return (
         <div className="container mx-auto px-4 py-16">
             {paymentPending && <meta httpEquiv="refresh" content="3" />}
+            {/* Con el pago confirmado, el botón del carrito de la cabecera vuelve a 0 € al momento. */}
+            {!paymentPending && <CartRefreshAfterPayment />}
             {!paymentPending && order.state !== 'Cancelled' && (
                 <PurchaseTracker
                     orderCode={order.code}

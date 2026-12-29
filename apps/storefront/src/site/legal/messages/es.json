@@ -1,9 +1,5 @@
 {
   "Legal": {
-    "draftNotice": {
-      "title": "Borrador — pendiente de revisión legal",
-      "description": "Esta página es una plantilla. Los campos resaltados entre corchetes deben completarse con los datos legales reales y verificados de la empresa antes de publicarla."
-    },
     "lastUpdated": "Última actualización: {date}",
     "print": "Imprimir o guardar en PDF",
     "spanishOnly": "Los textos legales solo están disponibles en español. La versión en español es la única válida.",

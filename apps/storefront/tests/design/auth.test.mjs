@@ -49,3 +49,20 @@ test('la imagen del panel usa la preview (WebP de hasta 2048 px) con su punto fo
     assert.match(shell, /sizes="\(min-width: 1024px\) 50vw, 1px"/);
     assert.doesNotMatch(shell, /\bpriority\b/);
 });
+
+// Con la sesión iniciada, /login seguía mostrando el formulario («Hola, Guillem» arriba).
+test('login y registro redirigen a quien ya tiene la sesión iniciada', async () => {
+    for (const p of ['sign-in', 'register']) {
+        assert.match(await read(`features/authentication/routes/${p}/page.tsx`), /<RedirectSignedIn searchParams=\{searchParams\}\s*\/>/, p);
+    }
+});
+
+test('con sesión se vuelve al destino pendiente, sin bucles ni salidas a otros sitios', async () => {
+    const {signedInDestination} = await import('../../src/features/authentication/signed-in-destination.ts');
+    for (const ok of ['/checkout', '/productos/iron-whey?v=1', '/mi-cuenta/pedidos', '/login-ayuda']) {
+        assert.equal(signedInDestination(ok), ok);
+    }
+    for (const bad of [undefined, '', ['/checkout', '/x'], 'https://otro.sitio', '//otro.sitio', '/\\otro.sitio', '/login', '/login?redirectTo=/login', '/en/login', '/registro']) {
+        assert.equal(signedInDestination(bad), '/mi-cuenta', String(bad));
+    }
+});
