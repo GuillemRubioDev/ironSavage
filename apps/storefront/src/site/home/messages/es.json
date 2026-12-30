@@ -1,5 +1,9 @@
 {
   "Hero": {
+    "flavourPrevious": "Sabor anterior",
+    "flavourNext": "Sabor siguiente",
+    "priceFrom": "Desde",
+    "carousel": "carrusel",
     "title": "Entrena",
     "titleHighlight": "Savage",
     "subtitle": "Suplementación deportiva premium para atletas que entrenan duro y se recuperan más duro todavía.",

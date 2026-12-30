@@ -1,5 +1,9 @@
 {
   "Hero": {
+    "flavourPrevious": "Previous flavour",
+    "flavourNext": "Next flavour",
+    "priceFrom": "From",
+    "carousel": "carousel",
     "title": "Train",
     "titleHighlight": "Savage",
     "subtitle": "Premium sports supplementation for athletes who train hard and recover harder.",
