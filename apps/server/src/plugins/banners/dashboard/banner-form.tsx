@@ -23,7 +23,13 @@ import { useNavigate, useParams } from '@tanstack/react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 
-import { adminBannerDetailDocument, createBannerDocument, deleteBannerDocument, updateBannerDocument } from './graphql';
+import {
+    adminBannerDetailDocument,
+    bannerProductOptionsDocument,
+    createBannerDocument,
+    deleteBannerDocument,
+    updateBannerDocument,
+} from './graphql';
 
 interface AssetRef {
     id: string;
@@ -42,6 +48,16 @@ const IMAGE_LAYOUT_OPTIONS = [
     { value: 'right', label: msg`Image on the right, text on the left` },
 ] as const;
 
+const DESIGN_OPTIONS = [
+    { value: 'classic', label: msg`Classic: image and text` },
+    { value: 'flavours', label: msg`Flavours: carousel with the flavours of a product` },
+    { value: 'wave', label: msg`Wave: black background, huge title and figures` },
+] as const;
+
+type Design = (typeof DESIGN_OPTIONS)[number]['value'];
+type Stats = Record<'stat1Value' | 'stat1LabelEs' | 'stat1LabelEn' | 'stat2Value' | 'stat2LabelEs' | 'stat2LabelEn' | 'stat3Value' | 'stat3LabelEs' | 'stat3LabelEn', string>;
+const EMPTY_STATS: Stats = {stat1Value: '', stat1LabelEs: '', stat1LabelEn: '', stat2Value: '', stat2LabelEs: '', stat2LabelEn: '', stat3Value: '', stat3LabelEs: '', stat3LabelEn: ''};
+
 export function BannerFormPage() {
     const { t, i18n } = useLingui();
     const params = useParams({ strict: false }) as { id?: string };
@@ -57,6 +73,12 @@ export function BannerFormPage() {
     });
     const banner = data?.adminBanner;
 
+    const { data: productData } = useQuery({
+        queryKey: ['banner-product-options'],
+        queryFn: () => api.query(bannerProductOptionsDocument, {}),
+        enabled: design === 'flavours',
+    });
+
     const [titleEs, setTitleEs] = useState('');
     const [titleEn, setTitleEn] = useState('');
     const [subtitleEs, setSubtitleEs] = useState('');
@@ -66,6 +88,9 @@ export function BannerFormPage() {
     const [href, setHref] = useState('');
     const [align, setAlign] = useState<'left' | 'center' | 'right'>('left');
     const [imageLayout, setImageLayout] = useState<'background' | 'left' | 'right'>('background');
+    const [design, setDesign] = useState<Design>('classic');
+    const [productId, setProductId] = useState<string | null>(null);
+    const [stats, setStats] = useState<Stats>(EMPTY_STATS);
     const [position, setPosition] = useState(0);
     const [enabled, setEnabled] = useState(true);
     const [image, setImage] = useState<AssetRef | null>(null);
@@ -84,6 +109,9 @@ export function BannerFormPage() {
             setHref(banner.href);
             setAlign((banner.align as 'left' | 'center' | 'right') ?? 'left');
             setImageLayout((banner.imageLayout as 'background' | 'left' | 'right') ?? 'background');
+            setDesign((banner.design as Design) ?? 'classic');
+            setProductId(banner.productId ? String(banner.productId) : null);
+            setStats({stat1Value: banner.stat1Value ?? '', stat1LabelEs: banner.stat1LabelEs ?? '', stat1LabelEn: banner.stat1LabelEn ?? '', stat2Value: banner.stat2Value ?? '', stat2LabelEs: banner.stat2LabelEs ?? '', stat2LabelEn: banner.stat2LabelEn ?? '', stat3Value: banner.stat3Value ?? '', stat3LabelEs: banner.stat3LabelEs ?? '', stat3LabelEn: banner.stat3LabelEn ?? ''});
             setPosition(banner.position);
             setEnabled(banner.enabled);
             setImage(banner.image ? { id: banner.image.id, preview: banner.image.preview } : null);
@@ -105,6 +133,9 @@ export function BannerFormPage() {
                 imageId: image?.id ?? null,
                 align,
                 imageLayout,
+                design,
+                productId: design === 'flavours' ? productId : null,
+                ...Object.fromEntries(Object.entries(stats).map(([k, v]) => [k, v.trim() || null])),
                 position,
                 enabled,
             };
@@ -175,6 +206,43 @@ export function BannerFormPage() {
                             </div>
                         </div>
 
+                        <div className="space-y-2">
+                            <Label><Trans>Design</Trans></Label>
+                            <Select value={design} onValueChange={value => setDesign(value as Design)}>
+                                <SelectTrigger>
+                                    <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    {DESIGN_OPTIONS.map(opt => (
+                                        <SelectItem key={opt.value} value={opt.value}>
+                                            {i18n._(opt.label)}
+                                        </SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
+                        </div>
+
+                        {design === 'flavours' && (
+                            <div className="space-y-2 rounded-lg border p-4">
+                                <Label><Trans>Product</Trans></Label>
+                                <Select value={productId ?? ''} onValueChange={value => setProductId(value || null)}>
+                                    <SelectTrigger>
+                                        <SelectValue placeholder={t`Choose a product`} />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        {(productData?.products.items ?? []).map(p => (
+                                            <SelectItem key={p.id} value={String(p.id)}>
+                                                {p.name}
+                                            </SelectItem>
+                                        ))}
+                                    </SelectContent>
+                                </Select>
+                                <p className="text-xs text-muted-foreground">
+                                    <Trans>Each flavour is a variant of the product. The carousel shows the variant photo (upload it as a PNG without background) and fills the screen with the flavour's "Swatch colour" (Catalog → Option groups). Flavours without a photo are skipped.</Trans>
+                                </p>
+                            </div>
+                        )}
+
                         <div className="grid grid-cols-2 gap-4">
                             <div className="space-y-2">
                                 <Label htmlFor="titleEs"><Trans>Title (Spanish)</Trans></Label>
@@ -202,6 +270,37 @@ export function BannerFormPage() {
                             </div>
                         </div>
 
+                        {design === 'wave' && (
+                            <div className="space-y-3 rounded-lg border p-4">
+                                <Label><Trans>Figures (up to three)</Trans></Label>
+                                <p className="text-xs text-muted-foreground">
+                                    <Trans>For example «26 g» · «protein per serving». Leave a row empty to hide it.</Trans>
+                                </p>
+                                {([1, 2, 3] as const).map(n => (
+                                    <div key={n} className="grid grid-cols-[6rem_1fr_1fr] gap-2">
+                                        <Input
+                                            aria-label={t`Figure ${n}`}
+                                            placeholder="26 g"
+                                            value={stats[`stat${n}Value`]}
+                                            onChange={e => setStats(s => ({ ...s, [`stat${n}Value`]: e.target.value }))}
+                                        />
+                                        <Input
+                                            aria-label={t`Label ${n} (Spanish)`}
+                                            placeholder={t`Label (Spanish)`}
+                                            value={stats[`stat${n}LabelEs`]}
+                                            onChange={e => setStats(s => ({ ...s, [`stat${n}LabelEs`]: e.target.value }))}
+                                        />
+                                        <Input
+                                            aria-label={t`Label ${n} (English)`}
+                                            placeholder={t`Label (English)`}
+                                            value={stats[`stat${n}LabelEn`]}
+                                            onChange={e => setStats(s => ({ ...s, [`stat${n}LabelEn`]: e.target.value }))}
+                                        />
+                                    </div>
+                                ))}
+                            </div>
+                        )}
+
                         <div className="space-y-2">
                             <Label htmlFor="href"><Trans>Destination URL</Trans></Label>
                             <Input
@@ -214,6 +313,7 @@ export function BannerFormPage() {
                         </div>
 
                         <div className="grid grid-cols-2 gap-4">
+                            {design === 'classic' && (
                             <div className="space-y-2">
                                 <Label><Trans>Text alignment</Trans></Label>
                                 <Select value={align} onValueChange={value => setAlign(value as typeof align)}>
@@ -229,6 +329,7 @@ export function BannerFormPage() {
                                     </SelectContent>
                                 </Select>
                             </div>
+                            )}
                             <div className="space-y-2">
                                 <Label htmlFor="position"><Trans>Position (lower shows first)</Trans></Label>
                                 <Input
@@ -240,6 +341,8 @@ export function BannerFormPage() {
                             </div>
                         </div>
 
+                        {design === 'classic' && (
+                            <>
                         <div className="space-y-2">
                             <Label><Trans>Image layout</Trans></Label>
                             <Select value={imageLayout} onValueChange={value => setImageLayout(value as typeof imageLayout)}>
@@ -278,6 +381,8 @@ export function BannerFormPage() {
                                 )}
                             </div>
                         </div>
+                            </>
+                        )}
                     </div>
 
                     <AssetPickerDialog

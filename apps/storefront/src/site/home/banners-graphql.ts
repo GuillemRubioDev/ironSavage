@@ -13,6 +13,17 @@ export const GetActiveBannersQuery = graphql(`
             href
             align
             imageLayout
+            design
+            productId
+            stat1Value
+            stat1LabelEs
+            stat1LabelEn
+            stat2Value
+            stat2LabelEs
+            stat2LabelEn
+            stat3Value
+            stat3LabelEs
+            stat3LabelEn
             image {
                 preview
             }

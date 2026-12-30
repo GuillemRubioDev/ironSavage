@@ -1,7 +1,7 @@
 import type {Metadata} from "next";
 import {Suspense} from "react";
 import {getRouteLocale} from "@/platform/i18n/server";
-import {HeroBanner} from "@/site/home/hero-banner";
+import {HomeHero} from "@/site/home/home-hero";
 import {getActiveBanners} from "@/site/home/banners-data";
 import {CategoriesShowcase} from '@/site/home/categories-showcase';
 import {GoalsSection} from '@/site/home/goals-section';
@@ -51,7 +51,7 @@ export default async function Home() {
 
     return (
         <div className="min-h-screen">
-            <HeroBanner
+            <HomeHero
                 banner={banners[0] ?? null}
                 locale={locale}
                 fallback={{

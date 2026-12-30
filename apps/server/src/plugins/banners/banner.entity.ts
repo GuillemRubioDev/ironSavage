@@ -1,4 +1,4 @@
-import { Asset, DeepPartial, EntityId, ID, VendureEntity } from '@vendure/core';
+import { Asset, DeepPartial, EntityId, ID, Product, VendureEntity } from '@vendure/core';
 import { Column, Entity, ManyToOne, JoinColumn } from 'typeorm';
 
 export const BANNER_ALIGNMENTS = ['left', 'center', 'right'] as const;
@@ -9,6 +9,16 @@ export type BannerAlignment = (typeof BANNER_ALIGNMENTS)[number];
  * al otro. */
 export const BANNER_IMAGE_LAYOUTS = ['background', 'left', 'right'] as const;
 export type BannerImageLayout = (typeof BANNER_IMAGE_LAYOUTS)[number];
+
+/**
+ * Diseño de la diapositiva:
+ * - classic: imagen y texto (alineación y disposición de la imagen de abajo).
+ * - flavours: carrusel de sabores de un producto. Cada sabor inunda la pantalla con
+ *   su color (el «Color de muestra» de la opción) y enseña la foto de su variante.
+ * - wave: fondo negro, titular enorme, onda animada y hasta tres cifras.
+ */
+export const BANNER_DESIGNS = ['classic', 'flavours', 'wave'] as const;
+export type BannerDesign = (typeof BANNER_DESIGNS)[number];
 
 /**
  * Una diapositiva promocional del carrusel de la portada (las que van después de
@@ -65,6 +75,28 @@ export class Banner extends VendureEntity {
 
     @Column({ type: 'varchar', enum: BANNER_IMAGE_LAYOUTS, default: 'background' })
     imageLayout: BannerImageLayout;
+
+    @Column({ type: 'varchar', enum: BANNER_DESIGNS, default: 'classic' })
+    design: BannerDesign;
+
+    /** Producto cuyos sabores enseña el diseño «flavours». Borrar el producto deja el banner sin él. */
+    @ManyToOne(() => Product, { onDelete: 'SET NULL', nullable: true })
+    @JoinColumn()
+    product?: Product;
+
+    @EntityId({ nullable: true })
+    productId?: ID;
+
+    /** Cifras del diseño «wave» (p. ej. «26 g» · «proteína por servicio»). Vacías: no se enseñan. */
+    @Column({ nullable: true }) stat1Value?: string;
+    @Column({ nullable: true }) stat1LabelEs?: string;
+    @Column({ nullable: true }) stat1LabelEn?: string;
+    @Column({ nullable: true }) stat2Value?: string;
+    @Column({ nullable: true }) stat2LabelEs?: string;
+    @Column({ nullable: true }) stat2LabelEn?: string;
+    @Column({ nullable: true }) stat3Value?: string;
+    @Column({ nullable: true }) stat3LabelEs?: string;
+    @Column({ nullable: true }) stat3LabelEn?: string;
 
     /** Los menores primero; a igualdad, por id. */
     @Column({ default: 0 })

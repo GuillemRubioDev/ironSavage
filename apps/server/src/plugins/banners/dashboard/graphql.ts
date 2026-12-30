@@ -9,6 +9,7 @@ export const adminBannerListDocument = graphql(`
                 position
                 enabled
                 imageLayout
+                design
                 image {
                     id
                     preview
@@ -32,6 +33,17 @@ export const adminBannerDetailDocument = graphql(`
             href
             align
             imageLayout
+            design
+            productId
+            stat1Value
+            stat1LabelEs
+            stat1LabelEn
+            stat2Value
+            stat2LabelEs
+            stat2LabelEn
+            stat3Value
+            stat3LabelEs
+            stat3LabelEn
             position
             enabled
             image {
@@ -75,5 +87,17 @@ export const updateBannerDocument = graphql(`
 export const deleteBannerDocument = graphql(`
     mutation DeleteBanner($id: ID!) {
         deleteBanner(id: $id)
+    }
+`);
+
+/** Productos para el selector del diseño «Sabores». */
+export const bannerProductOptionsDocument = graphql(`
+    query BannerProductOptions {
+        products(options: { take: 200, sort: { name: ASC } }) {
+            items {
+                id
+                name
+            }
+        }
     }
 `);

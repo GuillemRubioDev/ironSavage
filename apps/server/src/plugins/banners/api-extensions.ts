@@ -15,6 +15,19 @@ const commonTypes = gql`
         image: Asset
         align: String!
         imageLayout: String!
+        "classic, flavours o wave"
+        design: String!
+        "Producto del diseño «flavours»: el storefront lee sus variantes (sabores) con la consulta product."
+        productId: ID
+        stat1Value: String
+        stat1LabelEs: String
+        stat1LabelEn: String
+        stat2Value: String
+        stat2LabelEs: String
+        stat2LabelEn: String
+        stat3Value: String
+        stat3LabelEs: String
+        stat3LabelEn: String
         position: Int!
         enabled: Boolean!
     }
@@ -53,6 +66,17 @@ export const adminApiExtensions = gql`
         imageId: ID
         align: String
         imageLayout: String
+        design: String
+        productId: ID
+        stat1Value: String
+        stat1LabelEs: String
+        stat1LabelEn: String
+        stat2Value: String
+        stat2LabelEs: String
+        stat2LabelEn: String
+        stat3Value: String
+        stat3LabelEs: String
+        stat3LabelEn: String
         position: Int
         enabled: Boolean
     }
@@ -68,6 +92,17 @@ export const adminApiExtensions = gql`
         imageId: ID
         align: String
         imageLayout: String
+        design: String
+        productId: ID
+        stat1Value: String
+        stat1LabelEs: String
+        stat1LabelEn: String
+        stat2Value: String
+        stat2LabelEs: String
+        stat2LabelEn: String
+        stat3Value: String
+        stat3LabelEs: String
+        stat3LabelEn: String
         position: Int
         enabled: Boolean
     }
