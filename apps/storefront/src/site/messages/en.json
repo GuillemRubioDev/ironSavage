@@ -29,6 +29,8 @@
     "version": "Version {version}",
     "shop": "Shop",
     "help": "Help",
+    "followUs": "Follow us",
+    "opensInNewTab": "opens in a new tab",
     "paymentMethods": "Accepted payment methods",
     "contact": "Contact"
   },

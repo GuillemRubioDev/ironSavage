@@ -1,20 +1,25 @@
 'use client';
 
 /**
- * Banner de portada con el diseño «Sabores» (Marketing → Banners de portada): un
- * carrusel con los sabores de un producto. Cada sabor inunda la pantalla con su color,
- * pone su nombre enorme detrás del bote y cambia con un barrido de panel. Inspirado en
- * el diseño «Smoothie Slider» de MotionSites. Los datos salen de Vendure
- * (banner-flavours.ts); aquí solo está la presentación.
+ * Carrusel único de la portada. Junta en una sola fila todos los banners activos
+ * (Marketing → Banners de portada): cada sabor de un banner «Sabores» es una diapositiva
+ * (inunda la pantalla con su color, pone su nombre enorme detrás del bote y entra con
+ * un barrido de panel, inspirado en el «Smoothie Slider» de MotionSites) y cada banner
+ * clásico o wave es otra. Los datos salen de Vendure (home-hero.tsx y
+ * banner-flavours.ts); aquí solo está la presentación.
  */
 
 import {useCallback, useEffect, useRef, useState} from 'react';
-import type {CSSProperties} from 'react';
+import type {CSSProperties, ReactNode} from 'react';
 import {Link} from '@/platform/i18n/navigation';
 import {Price} from '@/features/pricing/price';
 import type {HeroFlavour} from '@/site/home/banner-flavours';
 
-export interface FlavourHeroProps {
+/** Un sabor de un banner «Sabores», con los textos y el enlace de su banner. */
+export interface FlavourSlide {
+    kind: 'flavour';
+    key: string;
+    flavour: HeroFlavour;
     productName: string;
     title: string;
     subtitle: string | null;
@@ -22,15 +27,32 @@ export interface FlavourHeroProps {
     href: string;
     priceFrom: number | null;
     currencyCode: string;
-    flavours: HeroFlavour[];
-    labels: {previous: string; next: string; from: string; carousel: string};
 }
+
+/** Un banner clásico o wave, ya pintado (lleva su propio texto y botón). */
+export interface CustomSlide {
+    kind: 'custom';
+    key: string;
+    label: string;
+    color: string;
+    node: ReactNode;
+}
+
+export type HeroSlide = FlavourSlide | CustomSlide;
+
+export interface FlavourHeroProps {
+    slides: HeroSlide[];
+    labels: {previous: string; next: string; from: string; carousel: string; region: string};
+}
+
+const slideColor = (s: HeroSlide) => (s.kind === 'flavour' ? s.flavour.color : s.color);
+const slideLabel = (s: HeroSlide) => (s.kind === 'flavour' ? `${s.productName} · ${s.flavour.name}` : s.label);
 
 const AUTO_MS = 4500;
 const WIPE_MS = 900;
 
-export function FlavourHero({productName, title, subtitle, cta, href, priceFrom, currencyCode, flavours, labels}: FlavourHeroProps) {
-    const count = flavours.length;
+export function FlavourHero({slides, labels}: FlavourHeroProps) {
+    const count = slides.length;
     const [index, setIndex] = useState(0);
     const [prev, setPrev] = useState<number | null>(null);
     const [dir, setDir] = useState<1 | -1>(1);
@@ -64,14 +86,15 @@ export function FlavourHero({productName, title, subtitle, cta, href, priceFrom,
         return () => clearInterval(t);
     }, [index, go, count]);
 
-    const f = flavours[index] ?? flavours[0];
+    const current = slides[index] ?? slides[0];
+    const f = current.kind === 'flavour' ? current : null;
 
     return (
         <section
             className="relative isolate overflow-hidden"
-            style={{height: 'clamp(620px, calc(100svh - 96px), 900px)', background: f.color, transition: `background ${WIPE_MS}ms`}}
+            style={{height: 'clamp(620px, calc(100svh - 96px), 900px)', background: slideColor(current), transition: `background ${WIPE_MS}ms`}}
             aria-roledescription={labels.carousel}
-            aria-label={productName}
+            aria-label={labels.region}
             onMouseEnter={() => (paused.current = true)}
             onMouseLeave={() => (paused.current = false)}
             onTouchStart={e => (touchX.current = e.touches[0].clientX)}
@@ -83,46 +106,48 @@ export function FlavourHero({productName, title, subtitle, cta, href, priceFrom,
             }}
         >
             <style>{KEYFRAMES}</style>
-            {flavours.map((fl, i) => (
-                <Slide key={fl.name} flavour={fl} state={i === index ? 'in' : i === prev ? 'out' : 'hidden'} dir={dir} />
+            {slides.map((sl, i) => (
+                <Slide key={sl.key} slide={sl} state={i === index ? 'in' : i === prev ? 'out' : 'hidden'} dir={dir} />
             ))}
 
-            {/* Texto fijo encima de los sabores. El relleno inferior deja sitio a la fila de categorías, que se superpone. */}
-            <div className="pointer-events-none absolute inset-0 z-20">
-                <div className="container mx-auto flex h-full flex-col justify-between px-4 pb-32 pt-8 md:pb-40 md:pt-12" style={{color: f.ink, transition: `color ${WIPE_MS}ms`}}>
-                    <div className="max-w-[24rem]">
-                        <p className="text-xs font-semibold uppercase tracking-[0.25em] opacity-80">{productName}</p>
-                        <h1 className="mt-3 font-display text-3xl font-extrabold uppercase italic leading-[0.9] md:text-6xl">{title}</h1>
-                        {subtitle && <p className="mt-3 text-sm leading-relaxed opacity-85 md:mt-4 md:text-base">{subtitle}</p>}
-                    </div>
-
-                    <div className="pointer-events-auto flex items-end justify-between gap-6">
-                        <div>
-                            <p className="font-display text-2xl font-extrabold uppercase italic md:text-3xl">{f.name}</p>
-                            {priceFrom !== null && (
-                                <p className="text-sm opacity-80">
-                                    {labels.from} <Price value={priceFrom} currencyCode={currencyCode} />
-                                </p>
-                            )}
+            {/* Texto de la diapositiva de sabor encima del bote. El relleno inferior deja sitio a la fila de categorías, que se superpone. */}
+            {f && (
+                <div className="pointer-events-none absolute inset-0 z-20">
+                    <div className="container mx-auto flex h-full flex-col justify-between px-4 pb-32 pt-8 md:pb-40 md:pt-12" style={{color: f.flavour.ink, transition: `color ${WIPE_MS}ms`}}>
+                        <div className="max-w-[24rem]">
+                            <p className="text-xs font-semibold uppercase tracking-[0.25em] opacity-80">{f.productName}</p>
+                            <h1 className="mt-3 font-display text-3xl font-extrabold uppercase italic leading-[0.9] md:text-6xl">{f.title}</h1>
+                            {f.subtitle && <p className="mt-3 text-sm leading-relaxed opacity-85 md:mt-4 md:text-base">{f.subtitle}</p>}
                         </div>
-                        <Link
-                            href={href}
-                            className="rounded-md bg-primary-solid px-6 py-3 text-sm font-bold uppercase tracking-wide text-white shadow-lg transition hover:-translate-y-0.5 hover:shadow-xl"
-                        >
-                            {cta}
-                        </Link>
+
+                        <div className="pointer-events-auto flex items-end justify-between gap-6">
+                            <div>
+                                <p className="font-display text-2xl font-extrabold uppercase italic md:text-3xl">{f.flavour.name}</p>
+                                {f.priceFrom !== null && (
+                                    <p className="text-sm opacity-80">
+                                        {labels.from} <Price value={f.priceFrom} currencyCode={f.currencyCode} />
+                                    </p>
+                                )}
+                            </div>
+                            <Link
+                                href={f.href}
+                                className="rounded-md bg-primary-solid px-6 py-3 text-sm font-bold uppercase tracking-wide text-white shadow-lg transition hover:-translate-y-0.5 hover:shadow-xl"
+                            >
+                                {f.cta}
+                            </Link>
+                        </div>
                     </div>
                 </div>
-            </div>
+            )}
 
             {count > 1 && (
                 <div className="absolute inset-x-0 bottom-26 z-30 flex items-center justify-center gap-2 md:bottom-31">
                     <button type="button" aria-label={labels.previous} onClick={() => go(index - 1, -1)} className="grid size-9 place-items-center rounded-full bg-black/20 text-white backdrop-blur transition hover:bg-black/40">‹</button>
-                    {flavours.map((fl, i) => (
+                    {slides.map((sl, i) => (
                         <button
-                            key={fl.name}
+                            key={sl.key}
                             type="button"
-                            aria-label={fl.name}
+                            aria-label={slideLabel(sl)}
                             aria-current={i === index}
                             onClick={() => go(i, i > index ? 1 : -1)}
                             className="h-2 rounded-full bg-white/50 transition-all hover:bg-white/80"
@@ -136,16 +161,25 @@ export function FlavourHero({productName, title, subtitle, cta, href, priceFrom,
     );
 }
 
-function Slide({flavour, state, dir}: {flavour: HeroFlavour; state: 'in' | 'out' | 'hidden'; dir: 1 | -1}) {
+function Slide({slide, state, dir}: {slide: HeroSlide; state: 'in' | 'out' | 'hidden'; dir: 1 | -1}) {
     if (state === 'hidden') return null;
     const entering = state === 'in';
-    // Barrido de panel: el sabor que entra se descubre desde un lado; el que sale se va hacia el otro.
+    // Barrido de panel: la diapositiva que entra se descubre desde un lado; la que sale se queda debajo.
     const style: CSSProperties = {
-        background: flavour.color,
+        background: slideColor(slide),
         animation: entering ? `fh-wipe-in ${WIPE_MS}ms cubic-bezier(.7,0,.2,1) both` : undefined,
         zIndex: entering ? 2 : 1,
         ['--fh-from' as string]: dir === 1 ? 'inset(0 0 0 100%)' : 'inset(0 100% 0 0)',
     };
+    if (slide.kind === 'custom') {
+        // Banner clásico o wave: ocupa todo el alto; solo el visible es interactivo.
+        return (
+            <div className="absolute inset-0 overflow-hidden [&>section]:h-full" style={style} aria-hidden={!entering} inert={!entering}>
+                {slide.node}
+            </div>
+        );
+    }
+    const flavour = slide.flavour;
     const shift = entering ? `fh-drift-in-${dir === 1 ? 'r' : 'l'}` : `fh-drift-out-${dir === 1 ? 'l' : 'r'}`;
     return (
         <div className="absolute inset-0" style={style} aria-hidden={!entering}>

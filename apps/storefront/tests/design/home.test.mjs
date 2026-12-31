@@ -39,16 +39,16 @@ test('la portada pinta los banners activos con HomeHero y ya no el carrusel con 
     assert.match(hero, /animate-hero-zoom/);
 });
 
-test('con varios banners activos la portada los alterna; con uno, lo deja fijo', async () => {
+test('un único carrusel junta todos los banners activos: un sabor por diapositiva', async () => {
+    assert.equal(await exists('site/home/banner-rotator.tsx'), false);
     const hero = await read('site/home/home-hero.tsx');
-    assert.match(hero, /banners\.length < 2/);
-    assert.match(hero, /<BannerRotator/);
-    const rotator = await read('site/home/banner-rotator.tsx');
-    // Solo el visible es interactivo y el resto queda fuera del teclado y del lector de pantalla.
-    assert.match(rotator, /inert=\{!active\}/);
-    assert.match(rotator, /aria-hidden=\{!active\}/);
-    assert.match(rotator, /prefers-reduced-motion/);
-    assert.match(rotator, /aria-roledescription="carousel"/);
+    assert.match(hero, /for \(const flavour of product\.flavours\)/);
+    assert.match(hero, /kind: 'custom'/);
+    const carousel = await read('site/home/flavour-hero.tsx');
+    // Solo el banner visible es interactivo y el resto queda fuera del teclado y del lector de pantalla.
+    assert.match(carousel, /inert=\{!entering\}/);
+    assert.match(carousel, /aria-hidden=\{!entering\}/);
+    assert.match(carousel, /prefers-reduced-motion/);
 });
 
 test('el «Diseño» del banner elige entre clásico, sabores y wave', async () => {
@@ -56,8 +56,8 @@ test('el «Diseño» del banner elige entre clásico, sabores y wave', async () 
     assert.match(hero, /banner\.design === 'wave'/);
     assert.match(hero, /banner\.design === 'flavours' && banner\.productId/);
     assert.match(hero, /<Suspense/);
-    // Sin sabores con foto, el banner de sabores se enseña como clásico en vez de romper la portada.
-    assert.match(hero, /if \(!product\) return <HeroBanner/);
+    // Sin sabores con foto, el banner de sabores se enseña entero en vez de romper la portada.
+    assert.match(hero, /node: <StaticBanner/);
     assert.match(await read('site/home/flavour-hero.tsx'), /prefers-reduced-motion/);
     assert.match(await read('site/home/wave-hero.tsx'), /prefers-reduced-motion/);
 });
