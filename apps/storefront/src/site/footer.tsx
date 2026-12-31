@@ -6,6 +6,7 @@ import {Logo} from '@/components/brand/logo';
 import {CookieSettingsLink} from '@/site/cookie-consent/cookie-settings-link';
 import {getTranslations} from 'next-intl/server';
 import {FooterWordmark} from '@/site/footer-wordmark';
+import {SOCIAL_LINKS} from '@/config/social';
 
 
 const COPYRIGHT_YEAR = 2026;
@@ -65,6 +66,26 @@ export async function Footer() {
                                 </li>
                             ))}
                         </ul>
+                        {SOCIAL_LINKS.length > 0 && (
+                            <ul aria-label={t('followUs')} className="mt-5 flex flex-wrap gap-3">
+                                {SOCIAL_LINKS.map(link => (
+                                    <li key={link.url}>
+                                        <a
+                                            href={link.url}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            className="group inline-flex items-center gap-2 text-sm text-brand-fg transition-colors hover:text-primary"
+                                        >
+                                            <span className="grid size-9 place-items-center rounded-full border border-white/15 bg-brand-surface transition-colors group-hover:border-primary">
+                                                <InstagramIcon />
+                                            </span>
+                                            <span>{link.handle}</span>
+                                            <span className="sr-only">({t('opensInNewTab')})</span>
+                                        </a>
+                                    </li>
+                                ))}
+                            </ul>
+                        )}
                     </div>
 
                     <div>
@@ -117,5 +138,16 @@ export async function Footer() {
             </div>
             <FooterWordmark text="Iron Savage" />
         </footer>
+    );
+}
+
+/** Icono de Instagram (trazo, como los de lucide). Es decoración: el texto ya dice la cuenta. */
+function InstagramIcon() {
+    return (
+        <svg aria-hidden="true" viewBox="0 0 24 24" className="size-4.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <rect x="2" y="2" width="20" height="20" rx="5" />
+            <circle cx="12" cy="12" r="4" />
+            <circle cx="17.5" cy="6.5" r="0.6" fill="currentColor" />
+        </svg>
     );
 }
