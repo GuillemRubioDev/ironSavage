@@ -14,6 +14,18 @@ export interface PromoBanner {
     href: string;
     align: string;
     imageLayout: string;
+    /** classic, flavours (carrusel de sabores de un producto) o wave. */
+    design: string;
+    productId?: string | null;
+    stat1Value?: string | null;
+    stat1LabelEs?: string | null;
+    stat1LabelEn?: string | null;
+    stat2Value?: string | null;
+    stat2LabelEs?: string | null;
+    stat2LabelEn?: string | null;
+    stat3Value?: string | null;
+    stat3LabelEs?: string | null;
+    stat3LabelEn?: string | null;
     image?: {preview: string} | null;
 }
 

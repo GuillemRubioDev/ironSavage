@@ -189,3 +189,59 @@ msgstr "Loading..."
 #: src/plugins/banners/dashboard/banner-form.tsx
 msgid "Text alignment"
 msgstr "Text alignment"
+
+#: src/plugins/banners/dashboard/banner-form.tsx
+msgid "Classic: image and text"
+msgstr "Classic: image and text"
+
+#: src/plugins/banners/dashboard/banner-form.tsx
+msgid "Flavours: carousel with the flavours of a product"
+msgstr "Flavours: carousel with the flavours of a product"
+
+#: src/plugins/banners/dashboard/banner-form.tsx
+msgid "Wave: black background, huge title and figures"
+msgstr "Wave: black background, huge title and figures"
+
+#: src/plugins/banners/dashboard/banner-form.tsx
+msgid "Design"
+msgstr "Design"
+
+#: src/plugins/banners/dashboard/banner-form.tsx
+msgid "Product"
+msgstr "Product"
+
+#: src/plugins/banners/dashboard/banner-form.tsx
+msgid "Choose a product"
+msgstr "Choose a product"
+
+#: src/plugins/banners/dashboard/banner-form.tsx
+msgid "Each flavour is a variant of the product. The carousel shows the variant photo (upload it as a PNG without background) and fills the screen with the flavour's \"Swatch colour\" (Catalog → Option groups). Flavours without a photo are skipped."
+msgstr "Each flavour is a variant of the product. The carousel shows the variant photo (upload it as a PNG without background) and fills the screen with the flavour's \"Swatch colour\" (Catalog → Option groups). Flavours without a photo are skipped."
+
+#: src/plugins/banners/dashboard/banner-form.tsx
+msgid "Figures (up to three)"
+msgstr "Figures (up to three)"
+
+#: src/plugins/banners/dashboard/banner-form.tsx
+msgid "For example «26 g» · «protein per serving». Leave a row empty to hide it."
+msgstr "For example «26 g» · «protein per serving». Leave a row empty to hide it."
+
+#: src/plugins/banners/dashboard/banner-form.tsx
+msgid "Figure {n}"
+msgstr "Figure {n}"
+
+#: src/plugins/banners/dashboard/banner-form.tsx
+msgid "Label {n} (Spanish)"
+msgstr "Label {n} (Spanish)"
+
+#: src/plugins/banners/dashboard/banner-form.tsx
+msgid "Label {n} (English)"
+msgstr "Label {n} (English)"
+
+#: src/plugins/banners/dashboard/banner-form.tsx
+msgid "Label (Spanish)"
+msgstr "Label (Spanish)"
+
+#: src/plugins/banners/dashboard/banner-form.tsx
+msgid "Label (English)"
+msgstr "Label (English)"

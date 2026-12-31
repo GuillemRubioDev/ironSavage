@@ -29,12 +29,25 @@ test('las cifras de Iron Rewards salen de loyaltyProgramConfig, no de valores fi
 test('la portada usa un banner fijo y ya no el carrusel con SVG', async () => {
     assert.equal(await exists('site/home/promo-carousel.tsx'), false);
     const page = await read('site/home/page.tsx');
-    assert.match(page, /<HeroBanner/);
+    assert.match(page, /<HomeHero/);
     assert.match(page, /banner=\{banners\[0\] \?\? null\}/);
+    // HomeHero elige el diseño del banner; el clásico sigue siendo HeroBanner.
+    assert.match(await read('site/home/home-hero.tsx'), /<HeroBanner/);
     const hero = await read('site/home/hero-banner.tsx');
     assert.match(hero, /<h1/);
     assert.match(hero, /className="stagger/);
     assert.match(hero, /animate-hero-zoom/);
+});
+
+test('el «Diseño» del banner elige entre clásico, sabores y wave', async () => {
+    const hero = await read('site/home/home-hero.tsx');
+    assert.match(hero, /banner\.design === 'wave'/);
+    assert.match(hero, /banner\.design === 'flavours' && banner\.productId/);
+    assert.match(hero, /<Suspense/);
+    // Sin sabores con foto, el banner de sabores se enseña como clásico en vez de romper la portada.
+    assert.match(hero, /if \(!product\) return <HeroBanner/);
+    assert.match(await read('site/home/flavour-hero.tsx'), /prefers-reduced-motion/);
+    assert.match(await read('site/home/wave-hero.tsx'), /prefers-reduced-motion/);
 });
 
 test('sin banner activo se pinta el banner de marca; con foto de fondo, degradado para leer el texto', async () => {
@@ -112,7 +125,7 @@ test('noticias con SectionHeader y tarjetas que se elevan', async () => {
 
 test('la portada sigue el orden del spec y sin la sección antigua "por qué"', async () => {
     const page = await read('site/home/page.tsx');
-    const order = ['<HeroBanner', '<CategoriesShowcase', '<TrustStrip', '<FeaturedProducts', '<GoalsSection', '<LoyaltyTeaser', '<LatestNewsSection'];
+    const order = ['<HomeHero', '<CategoriesShowcase', '<TrustStrip', '<FeaturedProducts', '<GoalsSection', '<LoyaltyTeaser', '<LatestNewsSection'];
     const idx = order.map(tag => page.indexOf(tag));
     assert.ok(idx.every(i => i >= 0), 'falta algún bloque');
     assert.deepEqual([...idx].sort((a, b) => a - b), idx, 'orden incorrecto');

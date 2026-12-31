@@ -189,3 +189,59 @@ msgstr "Cargando..."
 #: src/plugins/banners/dashboard/banner-form.tsx
 msgid "Text alignment"
 msgstr "Alineación del texto"
+
+#: src/plugins/banners/dashboard/banner-form.tsx
+msgid "Classic: image and text"
+msgstr "Clásico: imagen y texto"
+
+#: src/plugins/banners/dashboard/banner-form.tsx
+msgid "Flavours: carousel with the flavours of a product"
+msgstr "Sabores: carrusel con los sabores de un producto"
+
+#: src/plugins/banners/dashboard/banner-form.tsx
+msgid "Wave: black background, huge title and figures"
+msgstr "Wave: fondo negro, titular enorme y cifras"
+
+#: src/plugins/banners/dashboard/banner-form.tsx
+msgid "Design"
+msgstr "Diseño"
+
+#: src/plugins/banners/dashboard/banner-form.tsx
+msgid "Product"
+msgstr "Producto"
+
+#: src/plugins/banners/dashboard/banner-form.tsx
+msgid "Choose a product"
+msgstr "Elige un producto"
+
+#: src/plugins/banners/dashboard/banner-form.tsx
+msgid "Each flavour is a variant of the product. The carousel shows the variant photo (upload it as a PNG without background) and fills the screen with the flavour's \"Swatch colour\" (Catalog → Option groups). Flavours without a photo are skipped."
+msgstr "Cada sabor es una variante del producto. El carrusel enseña la foto de la variante (súbela en PNG sin fondo) y llena la pantalla con el «Color de muestra» del sabor (Catálogo → Grupos de opciones). Los sabores sin foto no salen."
+
+#: src/plugins/banners/dashboard/banner-form.tsx
+msgid "Figures (up to three)"
+msgstr "Cifras (hasta tres)"
+
+#: src/plugins/banners/dashboard/banner-form.tsx
+msgid "For example «26 g» · «protein per serving». Leave a row empty to hide it."
+msgstr "Por ejemplo «26 g» · «proteína por servicio». Deja una fila vacía para que no salga."
+
+#: src/plugins/banners/dashboard/banner-form.tsx
+msgid "Figure {n}"
+msgstr "Cifra {n}"
+
+#: src/plugins/banners/dashboard/banner-form.tsx
+msgid "Label {n} (Spanish)"
+msgstr "Texto {n} (español)"
+
+#: src/plugins/banners/dashboard/banner-form.tsx
+msgid "Label {n} (English)"
+msgstr "Texto {n} (inglés)"
+
+#: src/plugins/banners/dashboard/banner-form.tsx
+msgid "Label (Spanish)"
+msgstr "Texto (español)"
+
+#: src/plugins/banners/dashboard/banner-form.tsx
+msgid "Label (English)"
+msgstr "Texto (inglés)"
