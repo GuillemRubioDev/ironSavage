@@ -52,7 +52,7 @@ export default async function Home() {
     return (
         <div className="min-h-screen">
             <HomeHero
-                banner={banners[0] ?? null}
+                banners={banners}
                 locale={locale}
                 fallback={{
                     title: tHero('title'),

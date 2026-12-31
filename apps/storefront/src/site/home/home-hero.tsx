@@ -3,6 +3,7 @@ import {getTranslations} from 'next-intl/server';
 import {HeroBanner} from '@/site/home/hero-banner';
 import {FlavourHero} from '@/site/home/flavour-hero';
 import {WaveHero} from '@/site/home/wave-hero';
+import {BannerRotator} from '@/site/home/banner-rotator';
 import {getBannerFlavours} from '@/site/home/banner-flavours';
 import {getActiveCurrencyCode} from '@/features/currency/currency-server';
 import type {PromoBanner} from '@/site/home/banners-data';
@@ -10,12 +11,27 @@ import type {PromoBanner} from '@/site/home/banners-data';
 type Fallback = {title: string; highlight: string; subtitle: string; cta: string};
 
 /**
- * Banner fijo de la portada según el «Diseño» elegido en Marketing → Banners de portada:
- * clásico (imagen y texto), sabores (carrusel de un producto) o wave. El de sabores
- * necesita la moneda del visitante, que sale de su cookie, así que va en Suspense con
- * un hueco del mismo alto mientras carga.
+ * Portada: si hay varios banners activos los va alternando (BannerRotator); si hay uno
+ * solo, lo enseña fijo. Cada banner se pinta según su «Diseño» (HomeHeroSlide).
  */
-export function HomeHero({banner, locale, fallback}: {banner: PromoBanner | null; locale: string; fallback: Fallback}) {
+export async function HomeHero({banners, locale, fallback}: {banners: PromoBanner[]; locale: string; fallback: Fallback}) {
+    if (banners.length < 2) return <HomeHeroSlide banner={banners[0] ?? null} locale={locale} fallback={fallback} />;
+    const t = await getTranslations({locale, namespace: 'Hero'});
+    return (
+        <BannerRotator
+            labels={{region: t('bannersRegion'), slide: t('bannerSlide')}}
+            slides={banners.map(b => <HomeHeroSlide key={b.id} banner={b} locale={locale} fallback={fallback} />)}
+        />
+    );
+}
+
+/**
+ * Un banner según el «Diseño» elegido en Marketing → Banners de portada: clásico
+ * (imagen y texto), sabores (carrusel de un producto) o wave. El de sabores necesita la
+ * moneda del visitante, que sale de su cookie, así que va en Suspense con un hueco del
+ * mismo alto mientras carga.
+ */
+function HomeHeroSlide({banner, locale, fallback}: {banner: PromoBanner | null; locale: string; fallback: Fallback}) {
     const es = locale === 'es';
     const text = banner && {
         title: es ? banner.titleEs : banner.titleEn,

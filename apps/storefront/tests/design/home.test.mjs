@@ -26,17 +26,29 @@ test('las cifras de Iron Rewards salen de loyaltyProgramConfig, no de valores fi
     assert.match(cfg, /'use cache'/);
 });
 
-test('la portada usa un banner fijo y ya no el carrusel con SVG', async () => {
+test('la portada pinta los banners activos con HomeHero y ya no el carrusel con SVG', async () => {
     assert.equal(await exists('site/home/promo-carousel.tsx'), false);
     const page = await read('site/home/page.tsx');
     assert.match(page, /<HomeHero/);
-    assert.match(page, /banner=\{banners\[0\] \?\? null\}/);
+    assert.match(page, /banners=\{banners\}/);
     // HomeHero elige el diseño del banner; el clásico sigue siendo HeroBanner.
     assert.match(await read('site/home/home-hero.tsx'), /<HeroBanner/);
     const hero = await read('site/home/hero-banner.tsx');
     assert.match(hero, /<h1/);
     assert.match(hero, /className="stagger/);
     assert.match(hero, /animate-hero-zoom/);
+});
+
+test('con varios banners activos la portada los alterna; con uno, lo deja fijo', async () => {
+    const hero = await read('site/home/home-hero.tsx');
+    assert.match(hero, /banners\.length < 2/);
+    assert.match(hero, /<BannerRotator/);
+    const rotator = await read('site/home/banner-rotator.tsx');
+    // Solo el visible es interactivo y el resto queda fuera del teclado y del lector de pantalla.
+    assert.match(rotator, /inert=\{!active\}/);
+    assert.match(rotator, /aria-hidden=\{!active\}/);
+    assert.match(rotator, /prefers-reduced-motion/);
+    assert.match(rotator, /aria-roledescription="carousel"/);
 });
 
 test('el «Diseño» del banner elige entre clásico, sabores y wave', async () => {
