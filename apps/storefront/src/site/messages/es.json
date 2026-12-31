@@ -29,6 +29,8 @@
     "version": "Versión {version}",
     "shop": "Tienda",
     "help": "Ayuda",
+    "followUs": "Síguenos",
+    "opensInNewTab": "se abre en una pestaña nueva",
     "paymentMethods": "Medios de pago aceptados",
     "contact": "Contacto"
   },
