@@ -57,7 +57,7 @@ export async function ProductDetails({locale, description, data}: {locale: strin
 
     const items: Array<{value: string; title: string; body: ReactNode}> = [];
     if (description.trim()) {
-        items.push({value: 'description', title: t('description'), body: <div className="prose prose-sm max-w-none text-muted-foreground" dangerouslySetInnerHTML={{__html: description}} />});
+        items.push({value: 'description', title: t('description'), body: <div className="prose prose-sm max-w-none space-y-3 text-muted-foreground [&_p]:leading-relaxed [&_p]:text-justify [&_p]:hyphens-auto [&_ul]:list-disc [&_ul]:space-y-1.5 [&_ul]:pl-5 [&_li]:leading-relaxed [&_li]:marker:text-primary [&_li>p]:m-0 [&_strong]:text-foreground" dangerouslySetInnerHTML={{__html: description}} />});
     }
     if (data.foodNutrition?.trim()) {
         items.push({

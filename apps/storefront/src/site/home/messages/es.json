@@ -7,7 +7,9 @@
     "title": "Entrena",
     "titleHighlight": "Savage",
     "subtitle": "Suplementación deportiva premium para atletas que entrenan duro y se recuperan más duro todavía.",
-    "shopNow": "Comprar ahora"
+    "shopNow": "Comprar ahora",
+    "bannersRegion": "Banners destacados",
+    "bannerSlide": "Banner {n} de {total}"
   },
   "Home": {
     "pageTitle": "Suplementación deportiva premium",
