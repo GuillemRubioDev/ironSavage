@@ -73,12 +73,6 @@ export function BannerFormPage() {
     });
     const banner = data?.adminBanner;
 
-    const { data: productData } = useQuery({
-        queryKey: ['banner-product-options'],
-        queryFn: () => api.query(bannerProductOptionsDocument, {}),
-        enabled: design === 'flavours',
-    });
-
     const [titleEs, setTitleEs] = useState('');
     const [titleEn, setTitleEn] = useState('');
     const [subtitleEs, setSubtitleEs] = useState('');
@@ -97,6 +91,13 @@ export function BannerFormPage() {
     const [assetPickerOpen, setAssetPickerOpen] = useState(false);
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState<string | null>(null);
+
+    // Va después de los useState: usa `design`, que tiene que estar ya declarado.
+    const { data: productData } = useQuery({
+        queryKey: ['banner-product-options'],
+        queryFn: () => api.query(bannerProductOptionsDocument, {}),
+        enabled: design === 'flavours',
+    });
 
     useEffect(() => {
         if (banner) {
