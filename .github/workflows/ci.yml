@@ -100,6 +100,17 @@ jobs:
       - name: Typecheck server
         run: npx tsc --noEmit -p apps/server/tsconfig.json
 
+      - name: Panel sin variables usadas antes de declararlas
+        # El panel aún tiene errores de tipos antiguos (rutas de TanStack), así que no
+        # se puede exigir un tsc limpio. Sí se bloquea el error que rompió el
+        # formulario de banners en producción: usar una variable antes de declararla
+        # (TS2448/TS2454), que el build de Vite no detecta y revienta en el navegador.
+        run: |
+          OUT=$(npx tsc --noEmit -p tsconfig.dashboard.json 2>&1 || true)
+          if echo "$OUT" | grep -E "TS2448|TS2454"; then exit 1; fi
+          echo "Sin variables usadas antes de declararlas."
+        working-directory: apps/server
+
       - name: Typecheck storefront
         run: npm run check-types -w storefront
 
