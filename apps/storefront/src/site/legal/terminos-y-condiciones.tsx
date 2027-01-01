@@ -4,6 +4,7 @@ import {SITE_NAME} from '@/config/metadata';
 import {Link} from '@/platform/i18n/navigation';
 import {LegalPageShell, legalPageMetadata} from '@/site/legal/legal-page';
 import {Company} from '@/site/legal/company';
+import {CardSchemesNotice} from '@/site/legal/card-schemes-notice';
 
 export function generateMetadata() {
     return legalPageMetadata('/terminos-y-condiciones', 'termsAndConditions');
@@ -134,6 +135,12 @@ export default async function TermsPage() {
                     <Link href="/mi-cuenta/facturas">Mi cuenta &gt; Facturas</Link>. Al aceptar estas condiciones
                     consientes recibir la factura en formato electrónico. Si prefieres recibirla en papel, pídenosla en{' '}
                     <Company field="contactEmail" />.
+                </p>
+                <h3>Compromiso con las marcas de tarjetas</h3>
+                <CardSchemesNotice />
+                <p>
+                    Los productos de {SITE_NAME} son complementos alimenticios y alimentos para deportistas; no
+                    vendemos medicamentos.
                 </p>
             </section>
 
