@@ -5,6 +5,7 @@ import {Link} from '@/platform/i18n/navigation';
 import {LegalPageShell, legalPageMetadata} from '@/site/legal/legal-page';
 import {Company} from '@/site/legal/company';
 import {COMPANY} from '@/config/company';
+import {CardSchemesNotice} from '@/site/legal/card-schemes-notice';
 
 export function generateMetadata() {
     return legalPageMetadata('/aviso-legal', 'legalNotice');
@@ -55,6 +56,8 @@ export default async function LegalNoticePage() {
                         sean falsos, ofensivos, discriminatorios, que vulneren derechos de terceros o que tengan carácter
                         publicitario.</li>
                 </ul>
+                <h3>Compromiso del comerciante con las marcas de tarjetas</h3>
+                <CardSchemesNotice />
             </section>
 
             <section>
