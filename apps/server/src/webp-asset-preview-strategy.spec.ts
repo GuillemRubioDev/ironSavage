@@ -49,13 +49,13 @@ test('a corrupt image still gets a WebP preview (generic icon)', async () => {
     assert.equal((await sharp(preview).metadata()).format, 'webp');
 });
 
-test('raster previews are named .webp; the source keeps its name', () => {
+test('raster previews are named .webp; the source keeps its name plus a unique token', () => {
     const naming = new PosixAssetNamingStrategy();
     assert.match(naming.generatePreviewFileName(ctx, 'noticia_creatina.png'), /^preview\/[0-9a-f]{2}\/noticia_creatina__preview\.webp$/);
     assert.match(naming.generatePreviewFileName(ctx, 'foto.jpg'), /__preview\.webp$/);
     assert.match(naming.generatePreviewFileName(ctx, 'bote.webp'), /__preview\.webp$/);
     assert.match(naming.generatePreviewFileName(ctx, 'animacion.gif'), /__preview\.gif$/);
-    assert.match(naming.generateSourceFileName(ctx, 'noticia_creatina.png'), /noticia_creatina\.png$/);
+    assert.match(naming.generateSourceFileName(ctx, 'noticia_creatina.png'), /noticia_creatina-[0-9a-f]{6}\.png$/);
 });
 
 test('a name conflict still produces a numbered .webp preview', () => {
