@@ -141,8 +141,8 @@ export function FlavourHero({slides, labels}: FlavourHeroProps) {
             )}
 
             {count > 1 && (
-                <div className="absolute inset-x-0 bottom-26 z-30 flex items-center justify-center gap-2 md:bottom-31">
-                    <button type="button" aria-label={labels.previous} onClick={() => go(index - 1, -1)} className="grid size-9 place-items-center rounded-full bg-black/20 text-white backdrop-blur transition hover:bg-black/40">‹</button>
+                <div className="absolute inset-x-0 bottom-24 z-30 flex items-center justify-center gap-1.5 md:bottom-31 md:gap-2">
+                    <button type="button" aria-label={labels.previous} onClick={() => go(index - 1, -1)} className="hidden size-9 md:grid place-items-center rounded-full bg-black/20 text-white backdrop-blur transition hover:bg-black/40">‹</button>
                     {slides.map((sl, i) => (
                         <button
                             key={sl.key}
@@ -150,15 +150,28 @@ export function FlavourHero({slides, labels}: FlavourHeroProps) {
                             aria-label={slideLabel(sl)}
                             aria-current={i === index}
                             onClick={() => go(i, i > index ? 1 : -1)}
-                            className="h-2 rounded-full bg-white/50 transition-all hover:bg-white/80"
-                            style={{width: i === index ? 28 : 8, background: i === index ? '#fff' : undefined}}
+                            className="h-1.5 rounded-full bg-white/50 transition-all hover:bg-white/80 md:h-2"
+                            style={{width: i === index ? 22 : 6, background: i === index ? '#fff' : undefined}}
                         />
                     ))}
-                    <button type="button" aria-label={labels.next} onClick={() => go(index + 1, 1)} className="grid size-9 place-items-center rounded-full bg-black/20 text-white backdrop-blur transition hover:bg-black/40">›</button>
+                    <button type="button" aria-label={labels.next} onClick={() => go(index + 1, 1)} className="hidden size-9 md:grid place-items-center rounded-full bg-black/20 text-white backdrop-blur transition hover:bg-black/40">›</button>
                 </div>
             )}
         </section>
     );
+}
+
+/**
+ * Tamaño de la palabra de fondo: grande, pero nunca más ancha que la pantalla (≈0,6 em por letra).
+ * En el móvil va apoyada encima del bote (que ocupa casi todo el ancho y la taparía) y también
+ * se limita por la altura, para no pisar el texto en pantallas bajas.
+ */
+function wordSize(word: string): CSSProperties {
+    const fit = Math.round(150 / Math.max(word.length, 1));
+    return {
+        ['--ws' as string]: `min(clamp(64px, 21vw, 360px), ${fit}vw)`,
+        ['--ws-m' as string]: `min(21vw, ${fit}vw, 9svh)`,
+    };
 }
 
 function Slide({slide, state, dir}: {slide: HeroSlide; state: 'in' | 'out' | 'hidden'; dir: 1 | -1}) {
@@ -184,8 +197,8 @@ function Slide({slide, state, dir}: {slide: HeroSlide; state: 'in' | 'out' | 'hi
     return (
         <div className="absolute inset-0" style={style} aria-hidden={!entering}>
             <div
-                className="absolute inset-x-0 top-1/2 -translate-y-1/2 select-none whitespace-nowrap text-center font-display font-extrabold uppercase italic leading-none"
-                style={{fontSize: 'clamp(90px, 21vw, 360px)', color: flavour.wordColor, animation: `${shift} ${WIPE_MS + 200}ms cubic-bezier(.2,.7,.2,1) both`, ['--d' as string]: '22vw'}}
+                className="absolute inset-x-0 bottom-[58%] select-none whitespace-nowrap text-center font-display font-extrabold uppercase italic leading-none text-(length:--ws-m) md:bottom-auto md:top-1/2 md:-translate-y-1/2 md:text-(length:--ws)"
+                style={{...wordSize(flavour.word), color: flavour.wordColor, animation: `${shift} ${WIPE_MS + 200}ms cubic-bezier(.2,.7,.2,1) both`, ['--d' as string]: '22vw'}}
             >
                 {flavour.word}
             </div>
@@ -193,7 +206,7 @@ function Slide({slide, state, dir}: {slide: HeroSlide; state: 'in' | 'out' | 'hi
             <img
                 src={flavour.imageUrl}
                 alt={flavour.name}
-                className="absolute left-1/2 top-[57%] h-[40%] max-h-155 w-auto -translate-x-1/2 -translate-y-1/2 drop-shadow-[0_30px_40px_rgba(0,0,0,0.35)] md:top-[44%] md:h-[64%]"
+                className="absolute left-1/2 top-[59%] h-[36%] max-h-155 w-auto -translate-x-1/2 -translate-y-1/2 drop-shadow-[0_30px_40px_rgba(0,0,0,0.35)] md:top-[44%] md:h-[64%]"
                 style={{animation: `${shift} ${WIPE_MS + 100}ms cubic-bezier(.2,.7,.2,1) both`, ['--d' as string]: '12vw'}}
                 draggable={false}
             />
