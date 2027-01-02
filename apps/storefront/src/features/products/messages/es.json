@@ -72,7 +72,26 @@
       "otherInfo": "Otros datos",
       "nutrientColumn": "Valores medios",
       "per100": "Por 100 g",
-      "perServing": "Por toma"
+      "perServing": "Por toma",
+      "section": {
+        "title": "Información del",
+        "highlight": "producto"
+      },
+      "prepare": {
+        "title": "Cómo se prepara",
+        "scoops": "{count, plural, one {# cacito} other {# cacitos}}",
+        "doses": "{count} dosis",
+        "grams": "{grams} g de producto",
+        "water": "Agua",
+        "liquidOf": "de {liquid}",
+        "shake": "Agita {seconds} s",
+        "shakeCaption": "hasta disolver",
+        "mix": "Mezcla bien",
+        "mixCaption": "y listo",
+        "whenCaption": "cuándo tomarlo",
+        "daily": "Dosis diaria recomendada:",
+        "servings": "{count} servicios por envase"
+      }
     },
     "netQuantity": "Cantidad neta: {quantity}",
     "quickAdd": "Añadir",

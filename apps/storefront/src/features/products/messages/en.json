@@ -72,7 +72,26 @@
       "otherInfo": "Other information",
       "nutrientColumn": "Typical values",
       "per100": "Per 100 g",
-      "perServing": "Per serving"
+      "perServing": "Per serving",
+      "section": {
+        "title": "Product",
+        "highlight": "information"
+      },
+      "prepare": {
+        "title": "How to prepare",
+        "scoops": "{count, plural, one {# scoop} other {# scoops}}",
+        "doses": "{count, plural, one {# dose} other {# doses}}",
+        "grams": "{grams} g of product",
+        "water": "Water",
+        "liquidOf": "of {liquid}",
+        "shake": "Shake {seconds} s",
+        "shakeCaption": "until dissolved",
+        "mix": "Mix well",
+        "mixCaption": "and enjoy",
+        "whenCaption": "when to take it",
+        "daily": "Recommended daily dose:",
+        "servings": "{count} servings per tub"
+      }
     },
     "netQuantity": "Net quantity: {quantity}",
     "quickAdd": "Add",
