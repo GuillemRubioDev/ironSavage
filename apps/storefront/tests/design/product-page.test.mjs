@@ -87,13 +87,23 @@ test('galería única: carrusel deslizable en móvil, zoom que sigue al ratón e
     assert.match(await read('features/products/components/product-detail-client.tsx'), /<ProductGallery/);
 });
 
-test('desplegables con la información (montada aunque estén cerrados) y la descripción', async () => {
-    assert.equal(await exists('features/products/components/food-information.tsx'), false);
+test('información alimentaria siempre a la vista (sin desplegables) y descripción junto a la galería', async () => {
     const details = await read('features/products/components/product-details.tsx');
-    assert.match(details, /<Accordion multiple defaultValue=\{\['description'\]\}/);
-    assert.match(details, /hiddenUntilFound/);
-    for (const key of ['nutrition', 'directions', 'ingredientsAllergens', 'warnings', 'storage']) assert.match(details, new RegExp(`'${key}'`));
-    assert.match(details, /legalWarnings\.dose/);
+    assert.doesNotMatch(details, /Accordion/);
+    assert.match(details, /t\('description'\)/);
+    const food = await read('features/products/components/food-information.tsx');
+    assert.doesNotMatch(food, /Accordion/);
+    assert.match(food, /id="informacion-nutricional"/);
+    for (const key of ['ingredients', 'directions', 'warnings', 'storage', 'otherInfo', 'nutrition']) assert.match(food, new RegExp(`t\\('${key}'\\)`));
+    assert.match(food, /legalWarnings\.dose/);
+    // Pasos con dibujo sacados del modo de empleo, en español y en inglés.
+    assert.match(food, /cacitos\?\|/);
+    assert.match(food, /scoops\?/);
+    for (const loc of ['es', 'en']) {
+        const f = (await json(`features/products/messages/${loc}.json`)).Product.food;
+        for (const k of ['title', 'scoops', 'doses', 'grams', 'shake', 'mix', 'daily', 'servings']) assert.ok(f.prepare?.[k], `${loc}: falta food.prepare.${k}`);
+        assert.ok(f.section?.title && f.section?.highlight, `${loc}: falta food.section`);
+    }
 });
 
 test('franja de cifras clave con datos reales; nada si no hay ninguna', async () => {
@@ -105,11 +115,12 @@ test('franja de cifras clave con datos reales; nada si no hay ninguna', async ()
     assert.match(figures, /bg-brand/);
 });
 
-test('la ficha compone desplegables, cifras, reseñas con ancla y estrellas junto al nombre', async () => {
+test('la ficha compone descripción, cifras, información alimentaria, reseñas con ancla y estrellas junto al nombre', async () => {
     const page = await read('features/products/routes/page.tsx');
     assert.match(page, /detailsSlot=\{<ProductDetails/);
     assert.match(page, /<KeyFigures/);
-    assert.doesNotMatch(page, /FoodInformation|trustBadges\.guarantee/);
+    assert.match(page, /<FoodInformation locale=\{locale\}/);
+    assert.doesNotMatch(page, /trustBadges\.guarantee/);
     const site = await read('site/products/product-detail-page.tsx');
     assert.match(site, /ratingSlot=\{/);
     assert.match(site, /<ProductRatingSummary productId=\{productId\}/);

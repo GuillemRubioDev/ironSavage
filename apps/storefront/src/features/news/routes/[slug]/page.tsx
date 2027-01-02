@@ -105,7 +105,7 @@ export default async function ArticleDetailPage({params}: PageProps<'/[locale]/n
 
                 <p className="mb-8 text-xl leading-relaxed text-muted-foreground">{excerpt}</p>
 
-                <div className="space-y-6">
+                <div className="texto-justificado space-y-6">
                     {paragraphs.map((paragraph, index) => (
                         <p key={index} className="text-lg leading-8">
                             {paragraph}
