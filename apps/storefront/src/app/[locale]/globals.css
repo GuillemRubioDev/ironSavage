@@ -230,6 +230,18 @@
 }
 
 @layer base {
+  /* Textos largos de lectura justificados, con guiones para que no queden huecos
+     grandes (el idioma lo marca <html lang>): páginas legales, descripciones y
+     noticias (.prose) y cualquier bloque con .texto-justificado. Solo párrafos: las
+     listas, los índices y los textos cortos o estrechos se quedan alineados a la
+     izquierda, porque justificados abren huecos enormes entre palabras. */
+  :where(#legal-content, .prose, .texto-justificado) p, p.texto-justificado {
+    text-align: justify;
+    hyphens: auto;
+  }
+  :where(#legal-content, .prose, .texto-justificado) li {
+    hyphens: auto;
+  }
   /* Sin zoom en el móvil (ni doble toque ni dos dedos): solo se permite desplazar.
      Ver el viewport de site/locale-layout.tsx y site/app-shell/no-pinch-zoom.tsx. */
   html {

@@ -5,6 +5,7 @@ import { query } from '@/platform/vendure/api';
 import {GetProductDetailQuery} from '@/features/products/graphql';
 import { ProductDetailClient } from '@/features/products/components/product-detail-client';
 import { ProductDetails } from '@/features/products/components/product-details';
+import { FoodInformation } from '@/features/products/components/food-information';
 import { KeyFigures } from '@/features/products/components/key-figures';
 import { SectionHeader } from '@/components/brand/section-header';
 import {getDisplayOptionGroups} from '@/features/products/product-options';
@@ -141,7 +142,7 @@ export default async function ProductDetailPage({
     // Oculta las opciones de un grupo compartido que no tienen variante en este
     // producto (grupos de opciones compartidos/globales de Vendure 3.6).
     // product.description es HTML enriquecido escrito por el administrador: se limpia
-    // en el servidor (sanitizeRichText) al pasarlo a los desplegables (ProductDetails).
+    // en el servidor (sanitizeRichText) al pasarlo a la descripción (ProductDetails).
     const productForDisplay = {
         ...product,
         optionGroups: getDisplayOptionGroups(product),
@@ -183,7 +184,7 @@ export default async function ProductDetailPage({
                     categoryName={primaryCollection?.name}
                     pointsPerEuro={loyalty?.pointsPerEuro ?? 0}
                     ratingSlot={ratingSlot?.({productId: product.id})}
-                    detailsSlot={<ProductDetails locale={locale} description={sanitizeRichText(product.description)} data={product.customFields ?? {}} />}
+                    detailsSlot={<ProductDetails locale={locale} description={sanitizeRichText(product.description)} />}
                 />
             </div>
 
@@ -193,6 +194,9 @@ export default async function ProductDetailPage({
                 optionGroups={productForDisplay.optionGroups}
                 variants={product.variants}
             />
+
+            {/* Información alimentaria obligatoria, siempre a la vista */}
+            <FoodInformation locale={locale} data={product.customFields ?? {}} />
 
             {reviewsSlot?.({productId: product.id, productSlug: product.slug})}
 

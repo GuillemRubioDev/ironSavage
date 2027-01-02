@@ -52,10 +52,9 @@ test('ficha a prueba de fallos: sin configuración de puntos o sin variantes no 
     assert.match(await read('features/products/components/product-info.tsx'), /product\.variants\.length > 0 \? Math\.min/);
 });
 
-test('desplegables encontrables con Ctrl+F y con encabezado h2', async () => {
-    const details = await read('features/products/components/product-details.tsx');
-    assert.match(details, /hiddenUntilFound/);
-    assert.match(details, /headingLevel=\{2\}/);
+test('información de la ficha a la vista (Ctrl+F la encuentra) con encabezados h2', async () => {
+    assert.match(await read('features/products/components/product-details.tsx'), /<h2 /);
+    assert.match(await read('features/products/components/food-information.tsx'), /<h2 /);
 });
 
 test('galería: sin parpadeo al saltar, zoom nítido, región con teclado y puntos de 24 px', async () => {
